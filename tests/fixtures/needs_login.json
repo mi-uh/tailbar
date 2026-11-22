@@ -1,0 +1,47 @@
+{
+  "Version": "1.90.4-t1234abcd-gdeadbeef",
+  "TUN": true,
+  "BackendState": "NeedsLogin",
+  "HaveNodeKey": false,
+  "AuthURL": "https://login.tailscale.com/a/1a2b3c4d5e",
+  "TailscaleIPs": null,
+  "Self": {
+    "ID": "nStable1CNTRL",
+    "PublicKey": "nodekey:0000000000000000000000000000000000000000000000000000000000000001",
+    "HostName": "laptop",
+    "DNSName": "laptop.tail1a2b3c.ts.net.",
+    "OS": "linux",
+    "UserID": 1001,
+    "TailscaleIPs": null,
+    "AllowedIPs": null,
+    "Addrs": null,
+    "CurAddr": "",
+    "Relay": "fra",
+    "RxBytes": 0,
+    "TxBytes": 0,
+    "Created": "2025-03-01T09:00:00.123456789Z",
+    "LastWrite": "0001-01-01T00:00:00Z",
+    "LastSeen": "0001-01-01T00:00:00Z",
+    "LastHandshake": "0001-01-01T00:00:00Z",
+    "Online": false,
+    "ExitNode": false,
+    "ExitNodeOption": false,
+    "Active": false,
+    "PeerAPIURL": [
+      "http://100.101.102.1:12345"
+    ],
+    "Capabilities": null,
+    "InNetworkMap": true,
+    "InMagicSock": false,
+    "InEngine": false
+  },
+  "Health": [
+    "You are logged out. The last login error was: node key expired"
+  ],
+  "MagicDNSSuffix": "",
+  "CurrentTailnet": null,
+  "CertDomains": null,
+  "Peer": null,
+  "User": null,
+  "ClientVersion": null
+}

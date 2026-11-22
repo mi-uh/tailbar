@@ -1,0 +1,72 @@
+{
+  "Version": "1.90.4-t1234abcd-gdeadbeef",
+  "TUN": true,
+  "BackendState": "Stopped",
+  "HaveNodeKey": true,
+  "AuthURL": "",
+  "TailscaleIPs": [
+    "100.101.102.1",
+    "fd7a:115c:a1e0::1"
+  ],
+  "Self": {
+    "ID": "nStable1CNTRL",
+    "PublicKey": "nodekey:0000000000000000000000000000000000000000000000000000000000000001",
+    "HostName": "laptop",
+    "DNSName": "laptop.tail1a2b3c.ts.net.",
+    "OS": "linux",
+    "UserID": 1001,
+    "TailscaleIPs": [
+      "100.101.102.1",
+      "fd7a:115c:a1e0::1"
+    ],
+    "AllowedIPs": [
+      "100.101.102.1/32",
+      "fd7a:115c:a1e0::1/128"
+    ],
+    "Addrs": [
+      "192.0.2.1:41641"
+    ],
+    "CurAddr": "",
+    "Relay": "fra",
+    "RxBytes": 0,
+    "TxBytes": 0,
+    "Created": "2025-03-01T09:00:00.123456789Z",
+    "LastWrite": "0001-01-01T00:00:00Z",
+    "LastSeen": "0001-01-01T00:00:00Z",
+    "LastHandshake": "0001-01-01T00:00:00Z",
+    "Online": false,
+    "ExitNode": false,
+    "ExitNodeOption": false,
+    "Active": false,
+    "PeerAPIURL": [
+      "http://100.101.102.1:12345"
+    ],
+    "Capabilities": null,
+    "InNetworkMap": true,
+    "InMagicSock": false,
+    "InEngine": false
+  },
+  "Health": [
+    "Tailscale is stopped."
+  ],
+  "MagicDNSSuffix": "tail1a2b3c.ts.net",
+  "CurrentTailnet": {
+    "Name": "alice@example.com",
+    "MagicDNSSuffix": "tail1a2b3c.ts.net",
+    "MagicDNSEnabled": true
+  },
+  "CertDomains": [
+    "laptop.tail1a2b3c.ts.net"
+  ],
+  "Peer": null,
+  "User": {
+    "1001": {
+      "ID": 1001,
+      "LoginName": "alice@example.com",
+      "DisplayName": "Alice",
+      "ProfilePicURL": "",
+      "Roles": []
+    }
+  },
+  "ClientVersion": null
+}

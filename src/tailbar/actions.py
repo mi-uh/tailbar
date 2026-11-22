@@ -1,0 +1,198 @@
+"""Actions that change tailscaled state. They never raise; they return an Outcome."""
+
+from __future__ import annotations
+
+import ipaddress
+import re
+from dataclasses import dataclass
+
+from tailbar import localapi, proc
+from tailbar.config import Config
+from tailbar.formatters import ADMIN_URL
+from tailbar.log import debug
+from tailbar.model import Peer, Status, TailnetState
+from tailbar.notify import notify, signal_waybar
+from tailbar.tailscale import TailscaleError, get_status
+
+DOWN_TIMEOUT = 10.0
+# Bare `tailscale up` waits until the node is Running and has no default
+# timeout. Its own --timeout flag must not be used: *any* flag disables the
+# "bare up only sets WantRunning" special case (cmd/tailscale/cli/up.go,
+# checkForAccidentalSettingReverts, v1.104.7) and triggers the
+# "requires mentioning all non-default flags" check instead.
+UP_TIMEOUT = 30.0
+SET_TIMEOUT = 10.0
+CLIPBOARD_TIMEOUT = 5.0
+# `tailscale ping`: one attempt (--c=1) with the default 5 s per-ping timeout,
+# plus a 1 s sleep after a DERP pong (cmd/tailscale/cli/ping.go, v1.104.7).
+PING_TIMEOUT = 15.0
+
+# MagicDNS FQDN: lowercase LDH labels, at least two of them.
+_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+_MAGICDNS = re.compile(rf"{_LABEL}(?:\.{_LABEL})+")
+# POSIX-ish user name; no leading "-" so ssh cannot read it as an option.
+_SSH_USER = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}")
+
+
+@dataclass(frozen=True)
+class Outcome:
+    ok: bool
+    title: str
+    body: str = ""
+
+
+def connect(config: Config) -> Outcome:
+    """WantRunning=true via LocalAPI; CLI ``tailscale up`` (no flags) as fallback."""
+    try:
+        localapi.set_want_running(True, socket_path=localapi.socket_path_from_cli(config.tailscale))
+    except localapi.LocalAPIError as exc:
+        fallback_reason = str(exc)
+    except Exception as exc:  # LocalAPI is best effort – never let it break connect
+        fallback_reason = f"{type(exc).__name__}: {exc}"
+    else:
+        debug("connect: LocalAPI PATCH /localapi/v0/prefs ok (WantRunning=true)")
+        return Outcome(True, "Tailscale connecting", "The connection is being established.")
+
+    debug(f"connect: LocalAPI not usable ({fallback_reason}) -> CLI fallback: tailscale up")
+    try:
+        proc.run([*config.tailscale, "up"], timeout=UP_TIMEOUT)
+    except proc.CommandTimeout:
+        return Outcome(
+            False,
+            "Tailscale: connecting takes too long",
+            f"tailscale up did not finish within {UP_TIMEOUT:g} s; "
+            "the connection may still come up.",
+        )
+    except proc.CommandError as exc:
+        return Outcome(
+            False,
+            "Tailscale: connect failed",
+            f"{exc}\n(LocalAPI: {fallback_reason})",
+        )
+    return Outcome(True, "Tailscale connected")
+
+
+def disconnect(config: Config) -> Outcome:
+    try:
+        proc.run([*config.tailscale, "down"], timeout=DOWN_TIMEOUT)
+    except proc.CommandError as exc:
+        return Outcome(False, "Tailscale: disconnect failed", str(exc))
+    return Outcome(True, "Tailscale disconnected")
+
+
+def wants_connect(state: TailnetState) -> bool:
+    """True if the toggle action for this state is "Connect"."""
+    return state.status in (Status.DISCONNECTED, Status.NEEDS_LOGIN, Status.ERROR)
+
+
+def toggle(config: Config) -> Outcome:
+    try:
+        state = get_status(config.tailscale)
+    except TailscaleError as exc:
+        return Outcome(False, "Tailscale unreachable", str(exc))
+    return toggle_state(config, state)
+
+
+def toggle_state(config: Config, state: TailnetState) -> Outcome:
+    status = state.status
+    if status is Status.DISCONNECTED:
+        return connect(config)
+    if status in (Status.CONNECTED, Status.EXIT_NODE, Status.STARTING):
+        return disconnect(config)
+    if status is Status.NEEDS_LOGIN:
+        # No login flow in v1 (non-goal) – just point the user to it.
+        return Outcome(
+            False,
+            "Tailscale: login required",
+            f"Run 'tailscale login' in a terminal or open {ADMIN_URL}.",
+        )
+    return Outcome(False, "Tailscale: unknown state", state.backend_state)
+
+
+# ------------------------------------------------------------ menu actions
+
+
+def _ip(peer: Peer) -> str | None:
+    """The peer's Tailscale IP (IPv4 preferred), validated."""
+    for candidate in (peer.ipv4, peer.ipv6):
+        try:
+            return str(ipaddress.ip_address(candidate))
+        except ValueError:
+            continue
+    return None
+
+
+def valid_magicdns_name(name: str) -> bool:
+    return not name.startswith("-") and len(name) <= 253 and _MAGICDNS.fullmatch(name) is not None
+
+
+def set_exit_node(config: Config, peer: Peer | None) -> Outcome:
+    """Use ``peer`` as exit node (by IP, never by name); None clears it."""
+    if peer is None:
+        value, label = "", "none"
+    else:
+        ip = _ip(peer)
+        if ip is None:
+            return Outcome(False, "Exit node not set", "The device has no valid IP.")
+        value, label = ip, peer.name
+    try:
+        proc.run([*config.tailscale, "set", f"--exit-node={value}"], timeout=SET_TIMEOUT)
+    except proc.CommandError as exc:
+        return Outcome(False, "Setting the exit node failed", str(exc))
+    return Outcome(True, f"Exit node: {label}")
+
+
+def copy_text(config: Config, text: str, what: str) -> Outcome:
+    if not text:
+        return Outcome(False, f"{what} not available")
+    try:
+        proc.run(config.clipboard, input=text, timeout=CLIPBOARD_TIMEOUT, detach_output=True)
+    except proc.CommandError as exc:
+        return Outcome(False, "Copy failed", str(exc))
+    return Outcome(True, f"{what} copied", text)
+
+
+def open_ssh(config: Config, peer: Peer) -> Outcome:
+    host = peer.dns_name
+    if not valid_magicdns_name(host):
+        return Outcome(False, "SSH refused", f"Invalid MagicDNS name: {host!r}")
+    user = config.effective_ssh_user
+    if not _SSH_USER.fullmatch(user):
+        return Outcome(False, "SSH refused", f"Invalid SSH user: {user!r}")
+    try:
+        proc.spawn([*config.terminal, "ssh", f"{user}@{host}"])
+    except proc.CommandError as exc:
+        return Outcome(False, "SSH terminal failed", str(exc))
+    return Outcome(True, "SSH opened", f"{user}@{host}")
+
+
+def ping(config: Config, peer: Peer) -> Outcome:
+    ip = _ip(peer)
+    if ip is None:
+        return Outcome(False, "Ping not possible", "The device has no valid IP.")
+    try:
+        # --until-direct=false: otherwise a single pong via DERP ends with
+        # "direct connection not established" (ping.go, v1.104.7).
+        result = proc.run(
+            [*config.tailscale, "ping", "--c=1", "--until-direct=false", ip],
+            timeout=PING_TIMEOUT,
+        )
+    except proc.CommandError as exc:
+        return Outcome(False, f"Ping {peer.name} failed", str(exc))
+    lines = result.stdout.strip().splitlines()
+    return Outcome(True, f"Ping {peer.name}", lines[-1] if lines else "")
+
+
+def open_admin_console(config: Config) -> Outcome:
+    try:
+        proc.spawn(["xdg-open", ADMIN_URL])
+    except proc.CommandError as exc:
+        return Outcome(False, "Admin console not opened", str(exc))
+    return Outcome(True, "Admin console opened", ADMIN_URL)
+
+
+def report(config: Config, outcome: Outcome) -> int:
+    """Notify about the outcome, refresh Waybar, return the exit code."""
+    notify(config, outcome.title, outcome.body, error=not outcome.ok)
+    signal_waybar(config)
+    return 0 if outcome.ok else 1

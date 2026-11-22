@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""tailbar entry point.
+
+Finds the package either in the source tree (./src) or next to an installed
+copy ($PREFIX/bin/tailbar -> $PREFIX/lib/tailbar/), see the Makefile.
+"""
+
+import os.path
+import sys
+
+# os.path instead of pathlib: keeps startup fast for `tailbar status`.
+_here = os.path.dirname(os.path.realpath(__file__))
+for _candidate in (
+    os.path.join(_here, "src"),
+    os.path.join(os.path.dirname(_here), "lib", "tailbar"),
+):
+    if os.path.isfile(os.path.join(_candidate, "tailbar", "__init__.py")):
+        sys.path.insert(0, _candidate)
+        break
+
+from tailbar.cli import main  # noqa: E402
+
+sys.exit(main())

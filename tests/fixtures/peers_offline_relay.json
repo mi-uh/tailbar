@@ -1,0 +1,293 @@
+{
+  "Version": "1.90.4-t1234abcd-gdeadbeef",
+  "TUN": true,
+  "BackendState": "Running",
+  "HaveNodeKey": true,
+  "AuthURL": "",
+  "TailscaleIPs": [
+    "100.101.102.1",
+    "fd7a:115c:a1e0::1"
+  ],
+  "Self": {
+    "ID": "nStable1CNTRL",
+    "PublicKey": "nodekey:0000000000000000000000000000000000000000000000000000000000000001",
+    "HostName": "laptop",
+    "DNSName": "laptop.tail1a2b3c.ts.net.",
+    "OS": "linux",
+    "UserID": 1001,
+    "TailscaleIPs": [
+      "100.101.102.1",
+      "fd7a:115c:a1e0::1"
+    ],
+    "AllowedIPs": [
+      "100.101.102.1/32",
+      "fd7a:115c:a1e0::1/128"
+    ],
+    "Addrs": [
+      "192.0.2.1:41641"
+    ],
+    "CurAddr": "",
+    "Relay": "fra",
+    "RxBytes": 1234,
+    "TxBytes": 4321,
+    "Created": "2025-03-01T09:00:00.123456789Z",
+    "LastWrite": "2026-11-22T11:59:58.5Z",
+    "LastSeen": "0001-01-01T00:00:00Z",
+    "LastHandshake": "0001-01-01T00:00:00Z",
+    "Online": true,
+    "ExitNode": false,
+    "ExitNodeOption": false,
+    "Active": true,
+    "PeerAPIURL": [
+      "http://100.101.102.1:12345"
+    ],
+    "Capabilities": null,
+    "InNetworkMap": true,
+    "InMagicSock": true,
+    "InEngine": true
+  },
+  "Health": null,
+  "MagicDNSSuffix": "tail1a2b3c.ts.net",
+  "CurrentTailnet": {
+    "Name": "alice@example.com",
+    "MagicDNSSuffix": "tail1a2b3c.ts.net",
+    "MagicDNSEnabled": true
+  },
+  "CertDomains": [
+    "laptop.tail1a2b3c.ts.net"
+  ],
+  "Peer": {
+    "nodekey:0000000000000000000000000000000000000000000000000000000000000002": {
+      "ID": "nStable2CNTRL",
+      "PublicKey": "nodekey:0000000000000000000000000000000000000000000000000000000000000002",
+      "HostName": "relay-a",
+      "DNSName": "relay-a.tail1a2b3c.ts.net.",
+      "OS": "linux",
+      "UserID": 1001,
+      "TailscaleIPs": [
+        "100.101.102.2",
+        "fd7a:115c:a1e0::2"
+      ],
+      "AllowedIPs": [
+        "100.101.102.2/32",
+        "fd7a:115c:a1e0::2/128"
+      ],
+      "Addrs": [
+        "192.0.2.2:41641"
+      ],
+      "CurAddr": "",
+      "Relay": "fra",
+      "RxBytes": 2468,
+      "TxBytes": 8642,
+      "Created": "2025-03-01T09:00:00.123456789Z",
+      "LastWrite": "2026-11-22T11:59:58.5Z",
+      "LastSeen": "0001-01-01T00:00:00Z",
+      "LastHandshake": "0001-01-01T00:00:00Z",
+      "Online": true,
+      "ExitNode": false,
+      "ExitNodeOption": false,
+      "Active": true,
+      "PeerAPIURL": [
+        "http://100.101.102.2:12345"
+      ],
+      "Capabilities": null,
+      "InNetworkMap": true,
+      "InMagicSock": true,
+      "InEngine": true
+    },
+    "nodekey:0000000000000000000000000000000000000000000000000000000000000003": {
+      "ID": "nStable3CNTRL",
+      "PublicKey": "nodekey:0000000000000000000000000000000000000000000000000000000000000003",
+      "HostName": "relay-b",
+      "DNSName": "relay-b.tail1a2b3c.ts.net.",
+      "OS": "iOS",
+      "UserID": 1001,
+      "TailscaleIPs": [
+        "100.101.102.3",
+        "fd7a:115c:a1e0::3"
+      ],
+      "AllowedIPs": [
+        "100.101.102.3/32",
+        "fd7a:115c:a1e0::3/128"
+      ],
+      "Addrs": [
+        "192.0.2.3:41641"
+      ],
+      "CurAddr": "",
+      "Relay": "nyc",
+      "RxBytes": 3702,
+      "TxBytes": 12963,
+      "Created": "2025-03-01T09:00:00.123456789Z",
+      "LastWrite": "2026-11-22T11:59:58.5Z",
+      "LastSeen": "0001-01-01T00:00:00Z",
+      "LastHandshake": "0001-01-01T00:00:00Z",
+      "Online": true,
+      "ExitNode": false,
+      "ExitNodeOption": false,
+      "Active": true,
+      "PeerAPIURL": [
+        "http://100.101.102.3:12345"
+      ],
+      "Capabilities": null,
+      "InNetworkMap": true,
+      "InMagicSock": true,
+      "InEngine": true
+    },
+    "nodekey:0000000000000000000000000000000000000000000000000000000000000004": {
+      "ID": "nStable4CNTRL",
+      "PublicKey": "nodekey:0000000000000000000000000000000000000000000000000000000000000004",
+      "HostName": "relay-norelay",
+      "DNSName": "relay-norelay.tail1a2b3c.ts.net.",
+      "OS": "linux",
+      "UserID": 1001,
+      "TailscaleIPs": [
+        "100.101.102.4",
+        "fd7a:115c:a1e0::4"
+      ],
+      "AllowedIPs": [
+        "100.101.102.4/32",
+        "fd7a:115c:a1e0::4/128"
+      ],
+      "Addrs": [
+        "192.0.2.4:41641"
+      ],
+      "CurAddr": "",
+      "Relay": "",
+      "RxBytes": 4936,
+      "TxBytes": 17284,
+      "Created": "2025-03-01T09:00:00.123456789Z",
+      "LastWrite": "2026-11-22T11:59:58.5Z",
+      "LastSeen": "0001-01-01T00:00:00Z",
+      "LastHandshake": "0001-01-01T00:00:00Z",
+      "Online": true,
+      "ExitNode": false,
+      "ExitNodeOption": false,
+      "Active": true,
+      "PeerAPIURL": [
+        "http://100.101.102.4:12345"
+      ],
+      "Capabilities": null,
+      "InNetworkMap": true,
+      "InMagicSock": true,
+      "InEngine": true
+    },
+    "nodekey:0000000000000000000000000000000000000000000000000000000000000005": {
+      "ID": "nStable5CNTRL",
+      "PublicKey": "nodekey:0000000000000000000000000000000000000000000000000000000000000005",
+      "HostName": "old-box",
+      "DNSName": "old-box.tail1a2b3c.ts.net.",
+      "OS": "linux",
+      "UserID": 1001,
+      "TailscaleIPs": [
+        "100.101.102.5",
+        "fd7a:115c:a1e0::5"
+      ],
+      "AllowedIPs": [
+        "100.101.102.5/32",
+        "fd7a:115c:a1e0::5/128"
+      ],
+      "Addrs": null,
+      "CurAddr": "",
+      "Relay": "fra",
+      "RxBytes": 0,
+      "TxBytes": 0,
+      "Created": "2025-03-01T09:00:00.123456789Z",
+      "LastWrite": "0001-01-01T00:00:00Z",
+      "LastSeen": "2026-09-01T00:00:00Z",
+      "LastHandshake": "0001-01-01T00:00:00Z",
+      "Online": false,
+      "ExitNode": false,
+      "ExitNodeOption": false,
+      "Active": false,
+      "PeerAPIURL": [
+        "http://100.101.102.5:12345"
+      ],
+      "Capabilities": null,
+      "InNetworkMap": true,
+      "InMagicSock": false,
+      "InEngine": false
+    },
+    "nodekey:0000000000000000000000000000000000000000000000000000000000000006": {
+      "ID": "nStable6CNTRL",
+      "PublicKey": "nodekey:0000000000000000000000000000000000000000000000000000000000000006",
+      "HostName": "never-seen",
+      "DNSName": "never-seen.tail1a2b3c.ts.net.",
+      "OS": "linux",
+      "UserID": 1001,
+      "TailscaleIPs": [
+        "100.101.102.6",
+        "fd7a:115c:a1e0::6"
+      ],
+      "AllowedIPs": [
+        "100.101.102.6/32",
+        "fd7a:115c:a1e0::6/128"
+      ],
+      "Addrs": null,
+      "CurAddr": "",
+      "Relay": "fra",
+      "RxBytes": 0,
+      "TxBytes": 0,
+      "Created": "2025-03-01T09:00:00.123456789Z",
+      "LastWrite": "0001-01-01T00:00:00Z",
+      "LastSeen": "0001-01-01T00:00:00Z",
+      "LastHandshake": "0001-01-01T00:00:00Z",
+      "Online": false,
+      "ExitNode": false,
+      "ExitNodeOption": false,
+      "Active": false,
+      "PeerAPIURL": [
+        "http://100.101.102.6:12345"
+      ],
+      "Capabilities": null,
+      "InNetworkMap": true,
+      "InMagicSock": false,
+      "InEngine": false
+    },
+    "nodekey:0000000000000000000000000000000000000000000000000000000000000008": {
+      "ID": "nStable8CNTRL",
+      "PublicKey": "nodekey:0000000000000000000000000000000000000000000000000000000000000008",
+      "HostName": "recent",
+      "DNSName": "recent.tail1a2b3c.ts.net.",
+      "OS": "macOS",
+      "UserID": 1001,
+      "TailscaleIPs": [
+        "100.101.102.8",
+        "fd7a:115c:a1e0::8"
+      ],
+      "AllowedIPs": [
+        "100.101.102.8/32",
+        "fd7a:115c:a1e0::8/128"
+      ],
+      "Addrs": null,
+      "CurAddr": "",
+      "Relay": "fra",
+      "RxBytes": 0,
+      "TxBytes": 0,
+      "Created": "2025-03-01T09:00:00.123456789Z",
+      "LastWrite": "0001-01-01T00:00:00Z",
+      "LastSeen": "2026-11-22T11:59:30.123456789Z",
+      "LastHandshake": "0001-01-01T00:00:00Z",
+      "Online": false,
+      "ExitNode": false,
+      "ExitNodeOption": false,
+      "Active": false,
+      "PeerAPIURL": [
+        "http://100.101.102.8:12345"
+      ],
+      "Capabilities": null,
+      "InNetworkMap": true,
+      "InMagicSock": false,
+      "InEngine": false
+    }
+  },
+  "User": {
+    "1001": {
+      "ID": 1001,
+      "LoginName": "alice@example.com",
+      "DisplayName": "Alice",
+      "ProfilePicURL": "",
+      "Roles": []
+    }
+  },
+  "ClientVersion": null
+}
