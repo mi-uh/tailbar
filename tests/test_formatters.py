@@ -86,7 +86,7 @@ def test_every_fixture_renders_valid_waybar_json(fixture):
     ("fixture", "cls", "text"),
     [
         ("connected", "connected", "◉ 3"),
-        ("exit_node", "exit-node", "⇄ 3 ams-exit"),
+        ("exit_node", "exit-node", "⇄ ams-exit 3"),
         ("stopped", "disconnected", "○"),
         ("needs_login", "needs-login", "○"),
         ("starting", "starting", "○"),

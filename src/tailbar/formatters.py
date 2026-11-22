@@ -70,11 +70,11 @@ def connection_label(peer: Peer, now: datetime) -> str:
 
 
 def bar_text(state: TailnetState, config: Config) -> str:
-    """Icon + number of online peers (+ exit node short name) for the bar."""
+    """Icon (+ exit node short name) + number of online peers for the bar."""
     status = state.status
     icon = config.icon(STATUS_ICONS[status])
     if status is Status.EXIT_NODE and state.exit_node is not None:
-        return f"{icon} {len(state.online_peers)} {clean(state.exit_node.name, 24)}"
+        return f"{icon} {clean(state.exit_node.name, 24)} {len(state.online_peers)}"
     if status is Status.CONNECTED:
         return f"{icon} {len(state.online_peers)}"
     return icon
