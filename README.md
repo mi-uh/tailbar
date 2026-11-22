@@ -4,9 +4,11 @@ Waybar module and launcher menu for [Tailscale](https://tailscale.com) on Waylan
 
 > tailbar is an independent project and is not affiliated with or endorsed by Tailscale Inc.
 
-![Tooltip](docs/screenshot-tooltip.png) ![Menu](docs/screenshot-menu.png)
-
-<sub>Screenshots use the demo data from `tests/fixtures/`.</sub>
+<p align="center">
+  <img src="docs/screenshot-tooltip.png" alt="Tooltip" width="380">
+  <img src="docs/screenshot-menu.png" alt="Menu" width="300">
+</p>
+<p align="center"><sub>Screenshots use the demo data from <code>tests/fixtures/</code>.</sub></p>
 
 ## Features
 
@@ -136,13 +138,6 @@ make bench    # timing of `tailbar status` against a fake tailscale
 ```
 
 Manual tests on a real host: [TESTING.md](TESTING.md).
-
-## Roadmap
-
-- "Back" entry in sub-menus
-- More output formats: i3blocks, polybar, plain
-- Status via LocalAPI instead of the CLI
-- GNOME / X11 front ends
 
 ## License
 
