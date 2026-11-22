@@ -1,0 +1,39 @@
+# tailbar – copy to ~/.config/tailbar/config.toml ($XDG_CONFIG_HOME is respected).
+# Every option is optional; the values below are the defaults.
+# Commands are argument lists, never shell strings. In them, ~ and $VAR /
+# ${VAR} are expanded, e.g. "--config=~/.config/fuzzel/tailbar.ini".
+
+# dmenu-style launcher. fuzzel and rofi get index output flags added
+# automatically (--index / -format i); other launchers get numbered lines.
+launcher = ["fuzzel", "--dmenu"]
+# launcher = ["rofi", "-dmenu"]
+# launcher = ["wofi", "--dmenu"]
+
+# Clipboard command; the text is passed on stdin.
+clipboard = ["wl-copy"]
+# clipboard = ["xclip", "-selection", "clipboard"]   # X11
+
+# Terminal for SSH; tailbar appends: ssh <user>@<magicdns-name>
+terminal = ["foot", "-e"]
+
+# Tailscale CLI. A --socket flag here is also used for the LocalAPI.
+tailscale = ["tailscale"]
+
+# Notification command; tailbar appends --app-name, --urgency, title and body.
+notify = ["notify-send"]
+
+# SSH user; empty = current user.
+ssh_user = ""
+
+# Waybar refresh signal (pkill -x -RTMIN+<signal> waybar); must match "signal"
+# in the Waybar module config. Range 1–30.
+signal = 8
+
+# Show offline devices in the tooltip and the menu.
+show_offline_peers = true
+
+# Bar icons. The defaults work without a Nerd Font. Optional extra keys:
+# needs_login, starting (both fall back to the disconnected icon).
+icons = { connected = "◉", disconnected = "○", exit_node = "⇄", error = "✕" }
+# With a Nerd Font (v3) installed:
+# icons = { connected = "󰖂", disconnected = "󰖃", exit_node = "󰛳", error = "󰅚" }

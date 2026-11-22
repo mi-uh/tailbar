@@ -1,0 +1,29 @@
+/* tailbar – append to ~/.config/waybar/style.css and adjust the colors. */
+
+#custom-tailbar {
+  padding: 0 8px;
+}
+
+#custom-tailbar.connected {
+  color: #a6e3a1;
+}
+
+#custom-tailbar.exit-node {
+  color: #89b4fa;
+}
+
+#custom-tailbar.disconnected {
+  color: #9399b2;
+}
+
+#custom-tailbar.starting {
+  color: #f9e2af;
+}
+
+#custom-tailbar.needs-login {
+  color: #fab387;
+}
+
+#custom-tailbar.error {
+  color: #f38ba8;
+}

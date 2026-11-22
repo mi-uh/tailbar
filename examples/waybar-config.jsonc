@@ -1,0 +1,14 @@
+// Add "custom/tailbar" to modules-left/-center/-right of your Waybar config.
+// "signal" must match `signal` in ~/.config/tailbar/config.toml (default 8).
+"custom/tailbar": {
+  "exec": "~/.local/bin/tailbar status",
+  // Label in front of tailbar's output ({}), e.g. "TS ◉ 3".
+  // Dimmed variant: "<span alpha='60%'>TS</span> {}"
+  "format": "TS {}",
+  "return-type": "json",
+  "interval": 10,
+  "signal": 8,
+  "on-click": "~/.local/bin/tailbar menu",
+  "on-click-right": "~/.local/bin/tailbar menu",
+  "tooltip": true
+}
