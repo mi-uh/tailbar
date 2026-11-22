@@ -4,7 +4,9 @@ Waybar module and launcher menu for [Tailscale](https://tailscale.com) on Waylan
 
 > tailbar is an independent project and is not affiliated with or endorsed by Tailscale Inc.
 
-![Screenshot](docs/screenshot.png) <!-- placeholder -->
+![Tooltip](docs/screenshot-tooltip.png) ![Menu](docs/screenshot-menu.png)
+
+<sub>Screenshots use the demo data from `tests/fixtures/`.</sub>
 
 ## Features
 
@@ -14,6 +16,8 @@ Waybar module and launcher menu for [Tailscale](https://tailscale.com) on Waylan
 - **Menu (left or right click):** connect / disconnect, choose exit node, per
   device copy IPv4 or MagicDNS name, open SSH, ping; open the admin console.
 
+**Note:** disconnecting or changing the exit node interrupts Tailscale
+connections, including an SSH session that runs over Tailscale.
 
 ## Supported environments
 
@@ -33,7 +37,8 @@ Waybar module and launcher menu for [Tailscale](https://tailscale.com) on Waylan
 
 ## Installation
 
-Run on the host as your user (no root, no RPM – works on Fedora Atomic):
+Run on the host as your user from the repository root (no root, no RPM –
+works on Fedora Atomic):
 
 ```sh
 ./install.sh              # ~/.local/bin/tailbar + ~/.local/lib/tailbar/
@@ -58,7 +63,8 @@ Without it, connecting, disconnecting and setting an exit node fail with
 
 1. Add the module from [examples/waybar-config.jsonc](examples/waybar-config.jsonc)
    to your Waybar config and list `"custom/tailbar"` in a `modules-*` array.
-2. Append [examples/style.css](examples/style.css) to `~/.config/waybar/style.css`.
+2. Optional: append [examples/style.css](examples/style.css) to your Waybar
+   `style.css` for per-state colors.
 3. Reload Waybar: `pkill -x -SIGUSR2 waybar` (or restart it).
 
 The module sets one of these CSS classes:
@@ -120,7 +126,7 @@ LocalAPI or the `tailscale up` fallback (stderr).
 
 ## Development
 
-See [AGENTS.md](AGENTS.md) for project rules and [docs/DESIGN.md](docs/DESIGN.md)
+Run from the repository root. See [AGENTS.md](AGENTS.md) for project rules and [docs/DESIGN.md](docs/DESIGN.md)
 for design decisions.
 
 ```sh
