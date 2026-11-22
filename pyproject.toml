@@ -1,0 +1,32 @@
+# tailbar has no runtime dependencies and is installed via `make install`.
+# This file only configures the development tools.
+
+[project]
+name = "tailbar"
+dynamic = ["version"]
+description = "Waybar module and launcher menu for Tailscale"
+license = "MIT"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = [
+    "S603",  # subprocess without shell: intentional, args are always lists
+    "S607",  # partial executable path: programs are resolved via PATH by design
+    "RUF001", "RUF002", "RUF003",  # Unicode symbols in UI text are intentional
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "S101",  # assert is fine in tests
+    "S314",  # parsing our own tooltip markup, not untrusted input
+]
