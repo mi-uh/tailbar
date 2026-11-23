@@ -10,6 +10,8 @@ These rules apply to the entire repository.
   `subprocess`/socket only. Tests may run small local `/bin/sh` scripts; never
   tailscale, network or desktop programs.
 - Run from the repository root: `make test`, `make lint`, `make bench`.
+- Use placeholder data only (`alice`, `/home/alice`, `example.com`,
+  `100.101.102.x`); never real user names, paths, hostnames or IPs.
 
 ## Documentation
 
