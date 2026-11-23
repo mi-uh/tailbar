@@ -2,7 +2,7 @@
 """tailbar entry point.
 
 Finds the package either in the source tree (./src) or next to an installed
-copy ($PREFIX/bin/tailbar -> $PREFIX/lib/tailbar/), see the Makefile.
+copy ($PREFIX/bin/tailbar -> $PREFIX/lib/tailbar/), see install.sh.
 """
 
 import os.path
@@ -18,6 +18,17 @@ for _candidate in (
         sys.path.insert(0, _candidate)
         break
 
-from tailbar.cli import main  # noqa: E402
+try:
+    from tailbar.cli import main
+except ImportError as exc:
+    # Broken installation: still give Waybar valid JSON instead of a traceback.
+    _msg = f"tailbar package not found ({exc}); run ./install.sh again"
+    if sys.argv[1:2] == ["status"]:
+        import json
+
+        print(json.dumps({"text": "✕", "alt": "error", "class": "error", "tooltip": _msg}))
+        sys.exit(0)  # like `status` itself: the error is in the JSON
+    print(f"tailbar: {_msg}", file=sys.stderr)
+    sys.exit(1)
 
 sys.exit(main())

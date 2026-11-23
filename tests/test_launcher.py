@@ -108,3 +108,16 @@ def test_items_with_newlines_are_rejected(fake_run):
 def test_empty_items_do_not_start_launcher(fake_run):
     assert launcher.choose(Config(), "x", []) is None
     assert fake_run.calls == []
+
+
+def test_rofi_user_format_is_replaced(fake_run):
+    cfg = Config(launcher=["rofi", "-dmenu", "-format", "s"])
+    assert launch(fake_run, cfg, completed("1\n")) == 1
+    args = fake_run.calls[0]["args"]
+    assert args.count("-format") == 1 and args[args.index("-format") + 1] == "i"
+
+
+def test_launcher_timeout_is_a_quiet_cancel(fake_run):
+    import subprocess
+
+    assert launch(fake_run, Config(), subprocess.TimeoutExpired(["fuzzel"], 300)) is None

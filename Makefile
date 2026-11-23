@@ -33,5 +33,5 @@ bench:
 	$(PYTHON) scripts/bench.py
 
 clean:
-	rm -rf build .pytest_cache .ruff_cache
+	rm -rf .pytest_cache .ruff_cache
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +

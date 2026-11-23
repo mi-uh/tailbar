@@ -13,6 +13,9 @@ from tailbar.log import debug
 from tailbar.model import Peer, Status, TailnetState
 from tailbar.notify import notify, signal_waybar
 from tailbar.tailscale import TailscaleError, get_status
+from tailbar.text import clean
+
+NAME_LIMIT = 48
 
 DOWN_TIMEOUT = 10.0
 # Bare `tailscale up` waits until the node is Running and has no default
@@ -82,7 +85,7 @@ def disconnect(config: Config) -> Outcome:
 
 def wants_connect(state: TailnetState) -> bool:
     """True if the toggle action for this state is "Connect"."""
-    return state.status in (Status.DISCONNECTED, Status.NEEDS_LOGIN, Status.ERROR)
+    return state.status in (Status.DISCONNECTED, Status.NEEDS_LOGIN)
 
 
 def toggle(config: Config) -> Outcome:
@@ -134,7 +137,7 @@ def set_exit_node(config: Config, peer: Peer | None) -> Outcome:
         ip = _ip(peer)
         if ip is None:
             return Outcome(False, "Exit node not set", "The device has no valid IP.")
-        value, label = ip, peer.name
+        value, label = ip, clean(peer.name, NAME_LIMIT)
     try:
         proc.run([*config.tailscale, "set", f"--exit-node={value}"], timeout=SET_TIMEOUT)
     except proc.CommandError as exc:
@@ -153,16 +156,17 @@ def copy_text(config: Config, text: str, what: str) -> Outcome:
 
 
 # Runs inside the terminal. The target is passed as "$1", never spliced into
-# the script; "--" stops ssh from reading it as an option. The window stays
-# open when ssh exits with 255 (connection or authentication error, also a
-# dropped session) or 127 (ssh not installed), so the message can be read.
+# the script; "--" stops ssh from reading it as an option. A missing ssh is
+# detected up front, because 127 from ssh can also be the remote shell's
+# status. The window stays open on 255 (connection lost or login failed) so
+# the message can be read; any other status closes it as usual.
 SSH_WRAPPER = (
+    "if ! command -v ssh >/dev/null 2>&1; then "
+    'printf "ssh not found. Press Enter to close. "; read -r _; exit 127; fi; '
     'ssh -- "$1"; status=$?; '
-    'case "$status" in '
-    '255) printf "\\nssh exited with 255 (connection or authentication error).'
-    ' Press Enter to close. "; read -r _ ;; '
-    '127) printf "\\nssh not found. Press Enter to close. "; read -r _ ;; '
-    "esac; "
+    'if [ "$status" -eq 255 ]; then '
+    'printf "\\nssh exited with 255 (connection lost or login failed).'
+    ' Press Enter to close. "; read -r _; fi; '
     'exit "$status"'
 )
 
@@ -170,7 +174,7 @@ SSH_WRAPPER = (
 def ssh_target(config: Config, peer: Peer) -> str:
     """Validated ``host`` or ``user@host``; raises ValueError if unsafe.
 
-    Without ``ssh_user``, user and key come from ~/.ssh/config.
+    Without ``ssh_user``, the user comes from ~/.ssh/config.
     """
     host = peer.dns_name
     if not valid_magicdns_name(host):
@@ -183,22 +187,30 @@ def ssh_target(config: Config, peer: Peer) -> str:
     return f"{user}@{host}"
 
 
+def start_ssh(config: Config, target: str) -> Outcome:
+    """Open a terminal running ssh to an already validated ``target``."""
+    try:
+        proc.spawn([*config.terminal, "sh", "-c", SSH_WRAPPER, "tailbar-ssh", target])
+    except proc.CommandExited as exc:
+        # The terminal started and closed within the grace period: either the
+        # terminal command is wrong or ssh ended at once (e.g. a host without
+        # shell access). Only a manual ssh shows which.
+        return Outcome(
+            False,
+            "SSH ended immediately",
+            f"{exc}\nRun 'ssh {target}' in a terminal to see why.",
+        )
+    except proc.CommandError as exc:
+        return Outcome(False, "SSH terminal failed", str(exc))
+    return Outcome(True, "SSH opened", target)
+
+
 def open_ssh(config: Config, peer: Peer) -> Outcome:
     try:
         target = ssh_target(config, peer)
     except ValueError as exc:
         return Outcome(False, "SSH refused", str(exc))
-    try:
-        proc.spawn([*config.terminal, "sh", "-c", SSH_WRAPPER, "tailbar-ssh", target])
-    except proc.CommandExited as exc:
-        return Outcome(
-            False,
-            "SSH terminal failed",
-            f"The terminal exited immediately; check 'terminal' in config.toml.\n{exc}",
-        )
-    except proc.CommandError as exc:
-        return Outcome(False, "SSH terminal failed", str(exc))
-    return Outcome(True, "SSH opened", target)
+    return start_ssh(config, target)
 
 
 def ping(config: Config, peer: Peer) -> Outcome:
@@ -213,9 +225,9 @@ def ping(config: Config, peer: Peer) -> Outcome:
             timeout=PING_TIMEOUT,
         )
     except proc.CommandError as exc:
-        return Outcome(False, f"Ping {peer.name} failed", str(exc))
+        return Outcome(False, f"Ping {clean(peer.name, NAME_LIMIT)} failed", str(exc))
     lines = result.stdout.strip().splitlines()
-    return Outcome(True, f"Ping {peer.name}", lines[-1] if lines else "")
+    return Outcome(True, f"Ping {clean(peer.name, NAME_LIMIT)}", lines[-1] if lines else "")
 
 
 def open_admin_console(config: Config) -> Outcome:

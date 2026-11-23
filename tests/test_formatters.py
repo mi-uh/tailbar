@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import xml.etree.ElementTree as ET
 from datetime import timedelta
@@ -226,3 +227,18 @@ def test_long_names_are_truncated():
     state = type(state)(**{**state.__dict__, "peers": (long_peer,)})
     tooltip = json.loads(WaybarFormatter().format_state(state, Config(), NOW))["tooltip"]
     assert "x" * 47 + "…" in tooltip and "x" * 49 not in tooltip
+
+
+def test_exit_node_name_is_escaped_in_bar_text():
+    state = load_state("exit_node")
+    hostile = dataclasses.replace(state.exit_node, name="<b>a&b</b>")
+    state = dataclasses.replace(state, exit_node=hostile)
+    text = json.loads(WaybarFormatter().format_state(state, Config(), NOW))["text"]
+    assert text == "⇄ &lt;b&gt;a&amp;b&lt;/b&gt; 3"
+    assert_valid_markup(text)
+
+
+def test_config_icon_may_contain_markup():
+    cfg = Config()
+    cfg.icons["connected"] = "<span color='red'>●</span>"
+    assert render("connected", cfg)["text"] == "<span color='red'>●</span> 3"

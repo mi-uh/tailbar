@@ -39,7 +39,7 @@ def test_nonzero_exit_uses_stderr(fake_run):
 
 def test_nonzero_exit_without_output(fake_run):
     fake_run.fail(returncode=3)
-    with pytest.raises(proc.CommandError, match="Exit-Code 3"):
+    with pytest.raises(proc.CommandError, match="exit code 3"):
         proc.run(["prog"])
 
 
@@ -131,3 +131,11 @@ def test_no_debug_by_default(fake_run, monkeypatch, capsys):
     fake_run.ok()
     proc.run(["x"])
     assert capsys.readouterr().err == ""
+
+
+def test_output_is_decoded_as_utf8(fake_run):
+    fake_run.ok()
+    proc.run(["x"])
+    proc.run(["y"], detach_output=True)
+    for call in fake_run.calls:
+        assert call["encoding"] == "utf-8" and call["errors"] == "replace"

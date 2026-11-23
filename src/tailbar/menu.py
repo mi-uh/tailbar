@@ -8,7 +8,7 @@ from tailbar import actions
 from tailbar.actions import Outcome
 from tailbar.config import Config
 from tailbar.launcher import choose
-from tailbar.model import Peer, TailnetState
+from tailbar.model import Peer, Status, TailnetState
 from tailbar.tailscale import TailscaleError, get_status
 from tailbar.text import clean
 
@@ -47,6 +47,19 @@ def exit_node_menu(config: Config, state: TailnetState) -> Outcome | None:
     return _pick(config, "Exit node", entries)
 
 
+def _ssh_entry(config: Config, peer: Peer, dns: str) -> Entry:
+    """Menu entry for SSH; the target is validated once, here."""
+    try:
+        target = actions.ssh_target(config, peer)
+    except ValueError as exc:
+        reason = str(exc).split(":", 1)[0]  # "Invalid SSH user"
+        refused = Outcome(False, "SSH refused", str(exc))
+        return (f"Open SSH ({reason[0].lower()}{reason[1:]})", lambda: refused)
+    # User and host are shortened separately so a long user never hides the host.
+    shown = f"{clean(config.ssh_user, 32)}@{dns}" if config.ssh_user else dns
+    return (f"Open SSH ({shown})", lambda: actions.start_ssh(config, target))
+
+
 def peer_menu(config: Config, peer: Peer) -> Outcome | None:
     entries: list[Entry] = []
     if peer.ipv4:
@@ -64,11 +77,7 @@ def peer_menu(config: Config, peer: Peer) -> Outcome | None:
                 lambda: actions.copy_text(config, peer.dns_name, "MagicDNS name"),
             )
         )
-        try:
-            target = clean(actions.ssh_target(config, peer), 100)
-        except ValueError:
-            target = "invalid target"
-        entries.append((f"Open SSH ({target})", lambda: actions.open_ssh(config, peer)))
+        entries.append(_ssh_entry(config, peer, dns))
     if peer.ipv4 or peer.ipv6:
         entries.append(("Ping", lambda: actions.ping(config, peer)))
     return _pick(config, _name(peer), entries)
@@ -76,13 +85,15 @@ def peer_menu(config: Config, peer: Peer) -> Outcome | None:
 
 def main_menu(config: Config, state: TailnetState) -> Outcome | None:
     exit_name = _name(state.exit_node) if state.exit_node else "none"
-    entries: list[Entry] = [
-        (
-            "Connect" if actions.wants_connect(state) else "Disconnect",
-            lambda: actions.toggle_state(config, state),
-        ),
-        (f"Exit node: {exit_name}", lambda: exit_node_menu(config, state)),
-    ]
+    entries: list[Entry] = []
+    if state.status is not Status.ERROR:  # unknown backend state: nothing to toggle
+        entries.append(
+            (
+                "Connect" if actions.wants_connect(state) else "Disconnect",
+                lambda: actions.toggle_state(config, state),
+            )
+        )
+    entries.append((f"Exit node: {exit_name}", lambda: exit_node_menu(config, state)))
     for peer in state.peers:  # already sorted: online first, then by name
         if peer.online or config.show_offline_peers:
             entries.append((f"{_marker(peer)} {_name(peer)}", lambda p=peer: peer_menu(config, p)))

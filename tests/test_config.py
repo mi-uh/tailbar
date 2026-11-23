@@ -177,3 +177,21 @@ def test_unset_variable_in_config_warns(write_config, monkeypatch):
     cfg = config.load()
     assert cfg.launcher == ["fuzzel", "--config=$TAILBAR_NOPE/x.ini"]
     assert cfg.warnings == ["'launcher': variable $TAILBAR_NOPE is not set"]
+
+
+def test_unknown_icon_name_warns(write_config):
+    write_config('icons = { conected = "C", starting = "S" }')
+    cfg = config.load()
+    assert cfg.warnings == ["Unknown icon 'conected'"]
+    assert "conected" not in cfg.icons
+    assert cfg.icons["starting"] == "S"
+
+
+def test_pyproject_version_matches_package():
+    import tomllib
+
+    from tailbar import __version__
+
+    pyproject = Path(__file__).parent.parent / "pyproject.toml"
+    with pyproject.open("rb") as fh:
+        assert tomllib.load(fh)["project"]["version"] == __version__

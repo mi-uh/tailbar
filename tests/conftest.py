@@ -74,7 +74,7 @@ def isolated_config(tmp_path, monkeypatch) -> Path:
 
 @pytest.fixture(autouse=True)
 def fake_run(monkeypatch) -> FakeRun:
-    """subprocess.run is always mocked – no test may spawn real programs."""
+    """subprocess.run is always mocked; only tests/test_ssh.py runs a local /bin/sh."""
     fake = FakeRun()
     monkeypatch.setattr("tailbar.proc.subprocess.run", fake)
     return fake

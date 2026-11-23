@@ -20,6 +20,8 @@ DEFAULT_ICONS: dict[str, str] = {
     "exit_node": "⇄",
     "error": "✕",
 }
+# Optional keys that fall back to the "disconnected" icon.
+ICON_KEYS = frozenset({*DEFAULT_ICONS, "needs_login", "starting"})
 
 
 @dataclass
@@ -121,7 +123,9 @@ def from_dict(data: dict[str, Any]) -> Config:
         elif key == "icons":
             if isinstance(value, dict):
                 for name, icon in value.items():
-                    if isinstance(icon, str):
+                    if name not in ICON_KEYS:
+                        warn(f"Unknown icon '{name}'")
+                    elif isinstance(icon, str):
                         cfg.icons[name] = icon
                     else:
                         warn(f"'icons.{name}' must be a string")

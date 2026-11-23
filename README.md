@@ -106,7 +106,7 @@ Invalid entries fall back to their default and show a warning in the tooltip.
 
 "Open SSH" runs `ssh <magicdns-name>` in the configured `terminal`, which must
 accept the command as separate arguments (foot, alacritty, kitty). User and key
-come from `~/.ssh/config` unless `ssh_user` is set, for example:
+come from `~/.ssh/config`; `ssh_user` only overrides the user. Example:
 
 ```
 Host *.ts.net
@@ -115,8 +115,8 @@ Host *.ts.net
 ```
 
 Alternatively enable [Tailscale SSH](https://tailscale.com/kb/1193/tailscale-ssh)
-on the target (`tailscale set --ssh`); then no keys are needed. On a connection
-or login error (ssh exit 255) the terminal stays open to show it.
+on the target (`tailscale set --ssh`); then no keys are needed. If the
+connection is lost or the login fails (ssh exit 255), the terminal stays open.
 
 ## Commands
 

@@ -242,23 +242,23 @@ def test_ssh_terminal_fails_immediately(ui, fake_popen):
     fake_popen.stderr_text = "foot: bad option"
     ui("connected", 4, 2)
     outcome = menu.run(Config())
-    assert not outcome.ok
-    assert "terminal exited immediately" in outcome.body
+    assert not outcome.ok and outcome.title == "SSH ended immediately"
     assert "foot: bad option" in outcome.body
+    assert "Run 'ssh server.tail1a2b3c.ts.net' in a terminal" in outcome.body
 
 
 def test_ssh_terminal_missing(ui, fake_popen):
     fake_popen.error = FileNotFoundError()
     ui("connected", 4, 2)
     outcome = menu.run(Config(terminal=["kitty"]))
-    assert not outcome.ok and outcome.body == "Program not found: kitty"
-    assert "exited immediately" not in outcome.body  # it never started
+    assert not outcome.ok and outcome.title == "SSH terminal failed"
+    assert outcome.body == "Program not found: kitty"  # it never started
 
 
 def test_peer_submenu_label_for_invalid_ssh_user(ui):
     launcher = ui("connected", 4)
     menu.run(Config(ssh_user="bad user"))
-    assert launcher.menus[1][2] == "Open SSH (invalid target)"
+    assert launcher.menus[1][2] == "Open SSH (invalid SSH user)"
 
 
 def test_ssh_rejects_leading_dash_name(ui, fake_popen):
@@ -368,3 +368,49 @@ def test_cli_menu_launcher_missing(ui, fake_run):
     assert cli.main(["menu"]) == 1
     notify = next(c for c in cmds(fake_run) if c[0] == "notify-send")
     assert "Program not found: fuzzel" in notify[-1]
+
+
+def test_ssh_label_keeps_host_with_long_user(ui):
+    launcher = ui("connected", 4)
+    menu.run(Config(ssh_user="u" * 60))
+    label = launcher.menus[1][2]
+    assert label.endswith("@server.tail1a2b3c.ts.net)")  # user is shortened, host is not
+    assert "u" * 31 + "…" in label
+
+
+def test_invalid_ssh_entry_refuses_without_starting_terminal(ui, fake_popen):
+    ui("connected", 4, 2)
+    outcome = menu.run(Config(ssh_user="bad user"))
+    assert not outcome.ok and outcome.title == "SSH refused"
+    assert fake_popen.calls == []
+
+
+def test_unknown_backend_state_has_no_toggle_entry(ui, fake_run):
+    data = fixture_text("connected").replace('"BackendState": "Running"', '"BackendState": "Weird"')
+    launcher = ui("connected", extra={("tailscale", "status"): completed(data)})
+    menu.run(Config())
+    assert launcher.menus[0][0] == "Exit node: none"
+    assert "Connect" not in launcher.menus[0] and "Disconnect" not in launcher.menus[0]
+
+
+def test_notification_titles_use_cleaned_names(ui, fake_run):
+    data = fixture_text("connected").replace(
+        '"DNSName": "server.tail1a2b3c.ts.net."', '"DNSName": ""'
+    )
+    data = data.replace('"HostName": "server"', '"HostName": "evil\\nname\\u202e"')
+    pong = "pong from x (100.101.102.2) via 192.0.2.2:41641 in 3ms\n"
+    launcher = ui(
+        "connected",
+        None,
+        extra={("tailscale", "status"): completed(data), ("tailscale", "ping"): completed(pong)},
+    )
+    menu.run(Config())
+    index = launcher.menus[0].index("● evil name")
+    ui(
+        "connected",
+        index,
+        1,
+        extra={("tailscale", "status"): completed(data), ("tailscale", "ping"): completed(pong)},
+    )
+    outcome = menu.run(Config())
+    assert outcome.title == "Ping evil name"

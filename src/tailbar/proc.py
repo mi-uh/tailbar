@@ -45,9 +45,9 @@ def _spawn_error(exc: OSError, program: str) -> CommandError:
     return CommandError(f"{program}: {exc.strerror or exc}")
 
 
-def _failure(program: str, result: Result) -> CommandError:
-    detail = result.stderr.strip() or result.stdout.strip() or f"Exit-Code {result.returncode}"
-    return CommandError(f"{program}: {detail}")
+def _failure(program: str, result: Result, cls: type[CommandError] = CommandError) -> CommandError:
+    detail = result.stderr.strip() or result.stdout.strip() or f"exit code {result.returncode}"
+    return cls(f"{program}: {detail}")
 
 
 def run(
@@ -88,6 +88,8 @@ def run(
                     stdout=subprocess.DEVNULL,
                     stderr=errfile,
                     text=True,
+                    encoding="utf-8",
+                    errors="replace",
                     timeout=timeout,
                     check=False,
                     shell=False,
@@ -98,6 +100,9 @@ def run(
                     input=input,
                     capture_output=True,
                     text=True,
+                    # tailscale prints UTF-8; don't depend on the locale.
+                    encoding="utf-8",
+                    errors="replace",
                     timeout=timeout,
                     check=False,
                     shell=False,
@@ -149,4 +154,4 @@ def spawn(args: Sequence[str], *, grace: float = SPAWN_GRACE) -> None:
         if returncode != 0:
             errfile.seek(0)
             stderr = errfile.read().decode("utf-8", errors="replace")
-            raise CommandExited(str(_failure(args[0], Result(returncode, "", stderr))))
+            raise _failure(args[0], Result(returncode, "", stderr), CommandExited)

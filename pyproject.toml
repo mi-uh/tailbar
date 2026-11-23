@@ -1,9 +1,9 @@
-# tailbar has no runtime dependencies and is installed via `make install`.
+# tailbar has no runtime dependencies and is installed via `./install.sh`.
 # This file only configures the development tools.
 
 [project]
 name = "tailbar"
-dynamic = ["version"]
+version = "0.1.0"
 description = "Waybar module and launcher menu for Tailscale"
 license = "MIT"
 requires-python = ">=3.11"

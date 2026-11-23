@@ -53,15 +53,21 @@ def choose(config: Config, prompt: str, items: list[str]) -> int | None:
             args.append("--index")
         args.append(f"--prompt={prompt}: ")
     elif launcher == "rofi":
-        if "-format" not in args:
-            args += ["-format", "i"]
-        args += ["-p", prompt]
+        # Our parsing needs "-format i"; drop a user-supplied -format value.
+        while "-format" in args:
+            i = args.index("-format")
+            del args[i : i + 2]
+        args += ["-format", "i", "-p", prompt]
     else:
         lines = _numbered(items)
         if launcher == "wofi":
             args.append(f"--prompt={prompt}")
 
-    result = proc.run(args, input="\n".join(lines) + "\n", timeout=TIMEOUT, check=False)
+    try:
+        result = proc.run(args, input="\n".join(lines) + "\n", timeout=TIMEOUT, check=False)
+    except proc.CommandTimeout:
+        debug(f"launcher left open for {TIMEOUT:g} s: treated as cancelled")
+        return None
     if result.returncode != 0:
         # Escape/abort. Launchers also use non-zero codes for real errors, but
         # cannot be told apart reliably – log it for debugging.

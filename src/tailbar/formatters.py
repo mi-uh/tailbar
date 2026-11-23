@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import datetime
 
 from tailbar.config import Config
@@ -69,12 +69,19 @@ def connection_label(peer: Peer, now: datetime) -> str:
     return f"relay {clean(peer.relay, 16)}" if peer.relay else "relay"
 
 
-def bar_text(state: TailnetState, config: Config) -> str:
-    """Icon (+ exit node short name) + number of online peers for the bar."""
+def bar_text(
+    state: TailnetState, config: Config, escape: Callable[[str], str] = lambda s: s
+) -> str:
+    """Icon (+ exit node short name) + number of online peers for the bar.
+
+    ``escape`` is applied to the untrusted exit node name (e.g. Pango escaping);
+    the icon comes from the user's config and may contain markup on purpose.
+    """
     status = state.status
     icon = config.icon(STATUS_ICONS[status])
     if status is Status.EXIT_NODE and state.exit_node is not None:
-        return f"{icon} {clean(state.exit_node.name, 24)} {len(state.online_peers)}"
+        name = escape(clean(state.exit_node.name, 24))
+        return f"{icon} {name} {len(state.online_peers)}"
     if status is Status.CONNECTED:
         return f"{icon} {len(state.online_peers)}"
     return icon
@@ -157,7 +164,8 @@ class WaybarFormatter(Formatter):
 
     def format_state(self, state: TailnetState, config: Config, now: datetime) -> str:
         status = state.status
-        return self._dump(bar_text(state, config), status, self._tooltip(state, config, now))
+        text = bar_text(state, config, pango_escape)
+        return self._dump(text, status, self._tooltip(state, config, now))
 
     def format_error(self, message: str, config: Config) -> str:
         lines = [

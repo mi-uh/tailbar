@@ -1,5 +1,6 @@
 """SSH target validation and the wrapper script that runs inside the terminal."""
 
+import dataclasses
 import os
 import subprocess
 import textwrap
@@ -19,7 +20,7 @@ SERVER = next(p for p in load_state("connected").peers if p.name == "server")
 
 
 def peer_with_dns(dns):
-    return type(SERVER)(**{**SERVER.__dict__, "dns_name": dns})
+    return dataclasses.replace(SERVER, dns_name=dns)
 
 
 # ---------------------------------------------------------------- ssh_target
@@ -46,6 +47,8 @@ def test_target_rejects_invalid_user(user):
 
 
 # ------------------------------------------------------- wrapper script (real sh)
+
+needs_sh = pytest.mark.skipif(not os.path.exists("/bin/sh"), reason="needs /bin/sh")
 
 
 def run_wrapper(tmp_path, ssh_exit=None, target="server.tail1a2b3c.ts.net"):
@@ -76,6 +79,7 @@ def run_wrapper(tmp_path, ssh_exit=None, target="server.tail1a2b3c.ts.net"):
     return child.returncode, out
 
 
+@needs_sh
 def test_wrapper_passes_target_after_double_dash(tmp_path):
     code, out = run_wrapper(tmp_path, ssh_exit=0)
     assert code == 0
@@ -83,25 +87,37 @@ def test_wrapper_passes_target_after_double_dash(tmp_path):
     assert "Press Enter" not in out  # normal logout closes the window
 
 
+@needs_sh
 def test_wrapper_keeps_window_open_on_ssh_error(tmp_path):
     code, out = run_wrapper(tmp_path, ssh_exit=255)
     assert code == 255
-    assert "ssh exited with 255 (connection or authentication error)" in out
+    assert "ssh exited with 255 (connection lost or login failed)" in out
     assert "Press Enter to close" in out
 
 
+@needs_sh
 def test_wrapper_closes_on_remote_exit_status(tmp_path):
     code, out = run_wrapper(tmp_path, ssh_exit=3)
     assert code == 3
     assert "Press Enter" not in out
 
 
+@needs_sh
+def test_wrapper_remote_127_is_not_reported_as_missing_ssh(tmp_path):
+    # 127 can be the status of the last remote command; ssh exists here.
+    code, out = run_wrapper(tmp_path, ssh_exit=127)
+    assert code == 127
+    assert "not found" not in out and "Press Enter" not in out
+
+
+@needs_sh
 def test_wrapper_reports_missing_ssh(tmp_path):
     code, out = run_wrapper(tmp_path, ssh_exit=None)
     assert code == 127
     assert "ssh not found. Press Enter to close" in out
 
 
+@needs_sh
 def test_wrapper_never_executes_the_target(tmp_path):
     marker = tmp_path / "pwned"
     code, out = run_wrapper(tmp_path, ssh_exit=0, target=f"x; touch {marker}; $(touch {marker})")
