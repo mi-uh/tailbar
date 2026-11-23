@@ -31,6 +31,9 @@ class Config:
     terminal: list[str] = field(default_factory=lambda: ["foot", "-e"])
     tailscale: list[str] = field(default_factory=lambda: ["tailscale"])
     notify: list[str] = field(default_factory=lambda: ["notify-send"])
+    # Prefix for commands that change Tailscale settings, e.g. ["pkexec"].
+    # Empty: rely on `tailscale set --operator=$USER` (no password prompt).
+    elevate: list[str] = field(default_factory=list)
     ssh_user: str = ""
     signal: int = 8
     show_offline_peers: bool = True
@@ -93,7 +96,9 @@ def from_dict(data: dict[str, Any]) -> Config:
     warn = cfg.warnings.append
 
     for key, value in data.items():
-        if key in _LIST_KEYS:
+        if key == "elevate" and value == []:
+            cfg.elevate = []
+        elif key in (*_LIST_KEYS, "elevate"):
             if _is_str_list(value):
                 expanded = []
                 for arg in value:
@@ -103,7 +108,8 @@ def from_dict(data: dict[str, Any]) -> Config:
                     cfg.warnings.extend(warn_missing)
                 setattr(cfg, key, expanded)
             else:
-                warn(f"'{key}' must be a non-empty list of strings")
+                kind = "a list" if key == "elevate" else "a non-empty list"
+                warn(f"'{key}' must be {kind} of strings")
         elif key == "ssh_user":
             if isinstance(value, str):
                 cfg.ssh_user = value

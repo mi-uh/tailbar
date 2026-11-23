@@ -260,7 +260,7 @@ def test_debug_reports_localapi_path(fake_run, lapi, monkeypatch, capsys, value)
     actions.connect(Config())
     err = capsys.readouterr().err
     assert "connect: LocalAPI PATCH /localapi/v0/prefs ok" in err
-    assert "CLI fallback" not in err
+    assert "CLI: tailscale up" not in err
 
 
 def test_debug_reports_cli_fallback_with_reason(fake_run, lapi, monkeypatch, capsys):
@@ -269,8 +269,8 @@ def test_debug_reports_cli_fallback_with_reason(fake_run, lapi, monkeypatch, cap
     actions.connect(Config())
     err = capsys.readouterr().err
     assert (
-        "connect: LocalAPI not usable (LocalAPI HTTP 403: prefs write access denied)"
-        " -> CLI fallback: tailscale up"
+        "connect: LocalAPI not used (LocalAPI HTTP 403: prefs write access denied)"
+        " -> CLI: tailscale up"
     ) in err
     assert "run: tailscale up" in err
 
@@ -291,3 +291,68 @@ def test_debug_never_touches_status_stdout(fake_run, monkeypatch, capsys):
     out, err = capsys.readouterr()
     assert json.loads(out)["class"] == "connected"
     assert "tailbar[debug]: run: tailscale status --json" in err
+
+
+# ------------------------------------------------------- elevate (pkexec)
+
+
+def elevated(**kw):
+    return Config(elevate=["pkexec"], tailscale=["/usr/bin/tailscale"], **kw)
+
+
+def test_elevate_skips_localapi_and_prefixes_up(fake_run, lapi):
+    outcome = actions.connect(elevated())
+    assert outcome.ok
+    assert lapi["calls"] == []  # no operator: the LocalAPI would refuse anyway
+    call = fake_run.calls[0]
+    assert call["args"] == ["pkexec", "/usr/bin/tailscale", "up"]
+    assert call["timeout"] == actions.ELEVATE_TIMEOUT  # time to type the password
+
+
+@pytest.mark.parametrize(
+    ("action", "expected"),
+    [
+        (lambda c: actions.disconnect(c), ["pkexec", "/usr/bin/tailscale", "down"]),
+        (
+            lambda c: actions.set_exit_node(c, None),
+            ["pkexec", "/usr/bin/tailscale", "set", "--exit-node="],
+        ),
+    ],
+)
+def test_elevate_prefixes_changing_commands(fake_run, action, expected):
+    assert action(elevated()).ok
+    assert fake_run.calls[0]["args"] == expected
+
+
+def test_elevate_does_not_touch_read_only_commands(fake_run, lapi):
+    status_route(fake_run, "connected")
+    actions.toggle(elevated())
+    assert fake_run.calls[0]["args"] == ["/usr/bin/tailscale", "status", "--json"]
+
+
+def test_elevate_requires_absolute_tailscale_path(fake_run):
+    outcome = actions.disconnect(Config(elevate=["pkexec"]))
+    assert not outcome.ok
+    assert "must be an absolute path" in outcome.body
+    assert fake_run.calls == []  # nothing runs as root
+
+
+@pytest.mark.parametrize(
+    ("code", "message"),
+    [
+        (126, "Authentication cancelled"),
+        (127, "Not authorized (is a polkit agent running?)"),
+        (1, "pkexec: boom"),
+    ],
+)
+def test_elevate_error_messages(fake_run, code, message):
+    route(fake_run, {("pkexec",): completed(stderr="boom" if code == 1 else "", returncode=code)})
+    outcome = actions.disconnect(elevated())
+    assert not outcome.ok and outcome.body == message
+
+
+def test_elevate_with_other_tool(fake_run):
+    cfg = Config(elevate=["/usr/bin/doas"], tailscale=["/usr/bin/tailscale"])
+    route(fake_run, {("/usr/bin/doas",): completed(stderr="denied", returncode=1)})
+    outcome = actions.disconnect(cfg)
+    assert outcome.body == "doas: denied"

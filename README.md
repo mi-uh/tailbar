@@ -50,16 +50,26 @@ works on Fedora Atomic):
 `PREFIX=/other/prefix ./install.sh` changes the location. `make install` /
 `make uninstall` do the same. Run it again after updating the repository.
 
-## Operator setup
+## Permissions
 
-Allow your user to control tailscaled without sudo (once, needs root):
+Connecting, disconnecting and setting an exit node change Tailscale settings.
+Choose one way:
+
+**Operator (recommended):** allow your user once (needs root), no prompts later:
 
 ```sh
 sudo tailscale set --operator=$USER
 ```
 
-Without it, connecting, disconnecting and setting an exit node fail with
-"access denied".
+Any program running as your user can then change Tailscale settings.
+
+**Password prompt:** no operator; each change asks for your password via polkit.
+Needs a running polkit agent. In `~/.config/tailbar/config.toml`:
+
+```toml
+elevate = ["pkexec"]
+tailscale = ["/usr/bin/tailscale"]   # absolute path required
+```
 
 ## Waybar
 
@@ -94,6 +104,7 @@ Optional: `~/.config/tailbar/config.toml` (respects `$XDG_CONFIG_HOME`).
 | `terminal` | `["foot", "-e"]` | Terminal for [SSH](#ssh) |
 | `tailscale` | `["tailscale"]` | Tailscale CLI; a `--socket` flag is also used for the LocalAPI |
 | `notify` | `["notify-send"]` | Notification command |
+| `elevate` | `[]` | Password prompt instead of an operator, see [Permissions](#permissions) |
 | `ssh_user` | `""` | SSH user, see [SSH](#ssh) |
 | `signal` | `8` | Waybar refresh signal, must match the module's `signal` |
 | `show_offline_peers` | `true` | Offline devices in tooltip and menu |
@@ -136,7 +147,7 @@ LocalAPI or the `tailscale up` fallback (stderr).
 | Symptom | Check |
 |---|---|
 | Error icon in the bar | Run `tailbar status` or `tailbar peers` in a terminal; is `tailscaled` running? |
-| Connect / exit node fails with "access denied" | [Operator setup](#operator-setup); `TAILBAR_DEBUG=1 tailbar toggle` |
+| Connect / exit node fails with "access denied" | [Permissions](#permissions); `TAILBAR_DEBUG=1 tailbar toggle` |
 | Bar updates only after the interval | `signal` in tailbar config and Waybar module must match |
 | No notifications | Is a notification daemon running? Messages are also printed to stderr. |
 | Menu does not open | Is the launcher installed? `TAILBAR_DEBUG=1 tailbar menu` shows its exit code and stderr. |

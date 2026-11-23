@@ -5,8 +5,8 @@ covers what needs a real host with tailscaled.
 
 ## Prerequisites
 
-- tailbar installed (`./install.sh` on the host), operator set
-  (`sudo tailscale set --operator=$USER`), Waybar module and CSS configured.
+- tailbar installed (`./install.sh` on the host), [permissions](README.md#permissions)
+  set up, Waybar module configured.
 - At least one other device online; ideally one exit node and one offline device.
 - **Warning:** disconnecting and exit-node changes interrupt Tailscale
   connections. Do not run them over an SSH session that uses Tailscale.
@@ -23,12 +23,14 @@ Open a terminal; run commands as your user, not root.
 
 ## Toggle and LocalAPI
 
-- [ ] `tailscale down`, then `TAILBAR_DEBUG=1 tailbar toggle`:
-      expect `connect: LocalAPI PATCH /localapi/v0/prefs ok`.
-      If it reports `CLI-Fallback` with `HTTP 403`, the operator has no LocalAPI
-      write access (unverified in the source: `OperatorUserID()` must return the
-      numeric UID) – note the output.
+- [ ] Operator: `tailscale down`, then `TAILBAR_DEBUG=1 tailbar toggle`:
+      expect `connect: LocalAPI PATCH /localapi/v0/prefs ok`
+      (confirmed with tailscale 1.104.7). `HTTP 403` means no operator is set.
 - [ ] Toggle again: disconnects (`tailscale down`), notification shown.
+- [ ] Password prompt: remove the operator (`sudo tailscale set --operator=`),
+      set `elevate = ["pkexec"]` and `tailscale = ["/usr/bin/tailscale"]`.
+      Toggle and exit node ask for the password; cancelling the dialog shows
+      "Authentication cancelled".
 - [ ] After each action the bar updates immediately (signal).
 
 ## Menu

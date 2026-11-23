@@ -195,3 +195,24 @@ def test_pyproject_version_matches_package():
     pyproject = Path(__file__).parent.parent / "pyproject.toml"
     with pyproject.open("rb") as fh:
         assert tomllib.load(fh)["project"]["version"] == __version__
+
+
+def test_elevate_option(write_config):
+    assert Config().elevate == []
+    write_config('elevate = ["pkexec"]\ntailscale = ["/usr/bin/tailscale"]')
+    cfg = config.load()
+    assert cfg.warnings == []
+    assert cfg.elevate == ["pkexec"]
+
+
+def test_elevate_empty_list_is_allowed(write_config):
+    write_config("elevate = []")
+    cfg = config.load()
+    assert cfg.warnings == [] and cfg.elevate == []
+
+
+def test_elevate_invalid(write_config):
+    write_config('elevate = "pkexec"')
+    cfg = config.load()
+    assert cfg.elevate == []
+    assert cfg.warnings == ["'elevate' must be a list of strings"]

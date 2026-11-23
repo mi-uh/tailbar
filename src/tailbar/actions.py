@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import os.path
 import re
 from dataclasses import dataclass
 
@@ -29,6 +30,8 @@ CLIPBOARD_TIMEOUT = 5.0
 # `tailscale ping`: one attempt (--c=1) with the default 5 s per-ping timeout,
 # plus a 1 s sleep after a DERP pong (cmd/tailscale/cli/ping.go, v1.104.7).
 PING_TIMEOUT = 15.0
+# With `elevate` (pkexec) the user types a password first.
+ELEVATE_TIMEOUT = 120.0
 
 # MagicDNS FQDN: lowercase LDH labels, at least two of them.
 _LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
@@ -44,27 +47,64 @@ class Outcome:
     body: str = ""
 
 
-def connect(config: Config) -> Outcome:
-    """WantRunning=true via LocalAPI; CLI ``tailscale up`` (no flags) as fallback."""
-    try:
-        localapi.set_want_running(True, socket_path=localapi.socket_path_from_cli(config.tailscale))
-    except localapi.LocalAPIError as exc:
-        fallback_reason = str(exc)
-    except Exception as exc:  # LocalAPI is best effort – never let it break connect
-        fallback_reason = f"{type(exc).__name__}: {exc}"
-    else:
-        debug("connect: LocalAPI PATCH /localapi/v0/prefs ok (WantRunning=true)")
-        return Outcome(True, "Tailscale connecting", "The connection is being established.")
+def tailscale_admin(config: Config, *args: str, timeout: float) -> proc.Result:
+    """Run a ``tailscale`` command that changes settings.
 
-    debug(f"connect: LocalAPI not usable ({fallback_reason}) -> CLI fallback: tailscale up")
+    Without ``elevate`` it runs as the user (operator). With ``elevate`` (e.g.
+    pkexec) it runs as root after a password prompt; then the tailscale path
+    must be absolute so a program earlier in the user's PATH cannot get root.
+    """
+    command = [*config.tailscale, *args]
+    if not config.elevate:
+        return proc.run(command, timeout=timeout)
+    if not os.path.isabs(config.tailscale[0]):
+        raise proc.CommandError(
+            "With 'elevate', 'tailscale' must be an absolute path, e.g. /usr/bin/tailscale"
+        )
+    result = proc.run(
+        [*config.elevate, *command], timeout=max(timeout, ELEVATE_TIMEOUT), check=False
+    )
+    if result.returncode == 0:
+        return result
+    tool = os.path.basename(config.elevate[0])
+    # pkexec: 126 = dialog dismissed, 127 = not authorized / no polkit agent.
+    if tool == "pkexec" and result.returncode == 126:
+        raise proc.CommandError("Authentication cancelled")
+    if tool == "pkexec" and result.returncode == 127:
+        raise proc.CommandError("Not authorized (is a polkit agent running?)")
+    detail = result.stderr.strip() or result.stdout.strip() or f"exit code {result.returncode}"
+    raise proc.CommandError(f"{tool}: {detail}")
+
+
+def connect(config: Config) -> Outcome:
+    """WantRunning=true via LocalAPI; CLI ``tailscale up`` (no flags) as fallback.
+
+    With ``elevate`` the LocalAPI is skipped: without an operator it refuses
+    writes anyway, so connecting always goes through the password prompt.
+    """
+    if config.elevate:
+        fallback_reason = "skipped because 'elevate' is set"
+    else:
+        try:
+            localapi.set_want_running(
+                True, socket_path=localapi.socket_path_from_cli(config.tailscale)
+            )
+        except localapi.LocalAPIError as exc:
+            fallback_reason = str(exc)
+        except Exception as exc:  # LocalAPI is best effort – never let it break connect
+            fallback_reason = f"{type(exc).__name__}: {exc}"
+        else:
+            debug("connect: LocalAPI PATCH /localapi/v0/prefs ok (WantRunning=true)")
+            return Outcome(True, "Tailscale connecting", "The connection is being established.")
+
+    debug(f"connect: LocalAPI not used ({fallback_reason}) -> CLI: tailscale up")
     try:
-        proc.run([*config.tailscale, "up"], timeout=UP_TIMEOUT)
-    except proc.CommandTimeout:
+        tailscale_admin(config, "up", timeout=UP_TIMEOUT)
+    except proc.CommandTimeout as exc:
         return Outcome(
             False,
             "Tailscale: connecting takes too long",
-            f"tailscale up did not finish within {UP_TIMEOUT:g} s; "
-            "the connection may still come up.",
+            f"{exc}; the connection may still come up.",
         )
     except proc.CommandError as exc:
         return Outcome(
@@ -77,7 +117,7 @@ def connect(config: Config) -> Outcome:
 
 def disconnect(config: Config) -> Outcome:
     try:
-        proc.run([*config.tailscale, "down"], timeout=DOWN_TIMEOUT)
+        tailscale_admin(config, "down", timeout=DOWN_TIMEOUT)
     except proc.CommandError as exc:
         return Outcome(False, "Tailscale: disconnect failed", str(exc))
     return Outcome(True, "Tailscale disconnected")
@@ -139,7 +179,7 @@ def set_exit_node(config: Config, peer: Peer | None) -> Outcome:
             return Outcome(False, "Exit node not set", "The device has no valid IP.")
         value, label = ip, clean(peer.name, NAME_LIMIT)
     try:
-        proc.run([*config.tailscale, "set", f"--exit-node={value}"], timeout=SET_TIMEOUT)
+        tailscale_admin(config, "set", f"--exit-node={value}", timeout=SET_TIMEOUT)
     except proc.CommandError as exc:
         return Outcome(False, "Setting the exit node failed", str(exc))
     return Outcome(True, f"Exit node: {label}")

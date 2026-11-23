@@ -40,6 +40,10 @@ applied) falls back to a bare `tailscale up`, bounded by a subprocess timeout.
 Disconnect uses `tailscale down`; the exit node is set with
 `tailscale set --exit-node=<ip>`.
 
+With `elevate` (e.g. pkexec) these commands run as root after a password
+prompt and the LocalAPI is skipped. The tailscale path must then be absolute,
+so no program earlier in the user's PATH can be run as root.
+
 Sources (tailscale/tailscale, tag v1.104.7, commit `cbc74fe4`): listed in the
 docstring of `src/tailbar/localapi.py`; `ping` flags in `actions.py`.
 

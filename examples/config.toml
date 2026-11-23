@@ -24,6 +24,11 @@ tailscale = ["tailscale"]
 # Notification command; tailbar appends --app-name, --urgency, title and body.
 notify = ["notify-send"]
 
+# Instead of an operator: run connect/disconnect/exit node as root after a
+# password prompt (see README, section Permissions).
+elevate = []
+# elevate = ["pkexec"]   # then: tailscale = ["/usr/bin/tailscale"]
+
 # SSH user; empty = ~/.ssh/config decides (see README, section SSH).
 ssh_user = ""
 
