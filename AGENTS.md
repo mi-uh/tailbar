@@ -7,7 +7,8 @@ These rules apply to the entire repository.
 - Python 3.11+, standard library only; code in `src/tailbar/`, tests in `tests/`.
 - The development container has no access to tailscaled: never use the Tailscale
   socket or network. Work against `tests/fixtures/` and mocked
-  `subprocess`/socket only.
+  `subprocess`/socket only. Tests may run small local `/bin/sh` scripts; never
+  tailscale, network or desktop programs.
 - Run from the repository root: `make test`, `make lint`, `make bench`.
 
 ## Documentation
