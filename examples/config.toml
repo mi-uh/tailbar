@@ -13,8 +13,10 @@ launcher = ["fuzzel", "--dmenu"]
 clipboard = ["wl-copy"]
 # clipboard = ["xclip", "-selection", "clipboard"]   # X11
 
-# Terminal for SSH; tailbar appends: ssh <user>@<magicdns-name>
+# Terminal for SSH (see README, section SSH).
 terminal = ["foot", "-e"]
+# terminal = ["alacritty", "-e"]
+# terminal = ["kitty"]
 
 # Tailscale CLI. A --socket flag here is also used for the LocalAPI.
 tailscale = ["tailscale"]
@@ -22,7 +24,7 @@ tailscale = ["tailscale"]
 # Notification command; tailbar appends --app-name, --urgency, title and body.
 notify = ["notify-send"]
 
-# SSH user; empty = current user.
+# SSH user; empty = ~/.ssh/config decides (see README, section SSH).
 ssh_user = ""
 
 # Waybar refresh signal (pkill -x -RTMIN+<signal> waybar); must match "signal"

@@ -64,8 +64,11 @@ def peer_menu(config: Config, peer: Peer) -> Outcome | None:
                 lambda: actions.copy_text(config, peer.dns_name, "MagicDNS name"),
             )
         )
-        user = clean(config.effective_ssh_user, 32)
-        entries.append((f"Open SSH ({user}@{dns})", lambda: actions.open_ssh(config, peer)))
+        try:
+            target = clean(actions.ssh_target(config, peer), 100)
+        except ValueError:
+            target = "invalid target"
+        entries.append((f"Open SSH ({target})", lambda: actions.open_ssh(config, peer)))
     if peer.ipv4 or peer.ipv6:
         entries.append(("Ping", lambda: actions.ping(config, peer)))
     return _pick(config, _name(peer), entries)

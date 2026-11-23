@@ -168,16 +168,21 @@ def test_exit_node_submenu_escape(ui, fake_run):
 # ------------------------------------------------------------------ peer menu
 
 
-def test_peer_submenu_layout(ui, monkeypatch):
-    monkeypatch.setattr("tailbar.config.getpass.getuser", lambda: "alice")
+def test_peer_submenu_layout(ui):
     launcher = ui("connected", 4)  # ● server
     menu.run(Config())
     assert launcher.menus[1] == [
         "Copy IPv4 (100.101.102.2)",
         "Copy MagicDNS name (server.tail1a2b3c.ts.net)",
-        "Open SSH (alice@server.tail1a2b3c.ts.net)",
+        "Open SSH (server.tail1a2b3c.ts.net)",  # no user: ~/.ssh/config decides
         "Ping",
     ]
+
+
+def test_peer_submenu_shows_configured_ssh_user(ui):
+    launcher = ui("connected", 4)
+    menu.run(Config(ssh_user="root"))
+    assert launcher.menus[1][2] == "Open SSH (root@server.tail1a2b3c.ts.net)"
 
 
 def test_copy_ipv4(ui, fake_run):
@@ -202,12 +207,34 @@ def test_copy_failure(ui, fake_run):
     assert not outcome.ok and "wl-copy" in outcome.body
 
 
-def test_ssh(ui, fake_popen):
+def test_ssh_without_user_lets_ssh_config_decide(ui, fake_popen):
+    ui("connected", 4, 2)
+    outcome = menu.run(Config())
+    assert outcome.ok and outcome.body == "server.tail1a2b3c.ts.net"
+    call = fake_popen.calls[0]
+    assert call["args"] == [
+        "foot",
+        "-e",
+        "sh",
+        "-c",
+        actions.SSH_WRAPPER,
+        "tailbar-ssh",
+        "server.tail1a2b3c.ts.net",  # passed as "$1", never part of the script
+    ]
+    assert call["shell"] is False
+
+
+def test_ssh_with_configured_user(ui, fake_popen):
     ui("connected", 4, 2)
     outcome = menu.run(Config(ssh_user="root"))
     assert outcome.ok
-    assert fake_popen.calls[0]["args"] == ["foot", "-e", "ssh", "root@server.tail1a2b3c.ts.net"]
-    assert fake_popen.calls[0]["shell"] is False
+    assert fake_popen.calls[0]["args"][-1] == "root@server.tail1a2b3c.ts.net"
+
+
+def test_ssh_with_other_terminal(ui, fake_popen):
+    ui("connected", 4, 2)
+    menu.run(Config(terminal=["alacritty", "-e"]))
+    assert fake_popen.calls[0]["args"][:4] == ["alacritty", "-e", "sh", "-c"]
 
 
 def test_ssh_terminal_fails_immediately(ui, fake_popen):
@@ -215,14 +242,23 @@ def test_ssh_terminal_fails_immediately(ui, fake_popen):
     fake_popen.stderr_text = "foot: bad option"
     ui("connected", 4, 2)
     outcome = menu.run(Config())
-    assert not outcome.ok and "foot: bad option" in outcome.body
+    assert not outcome.ok
+    assert "terminal exited immediately" in outcome.body
+    assert "foot: bad option" in outcome.body
 
 
 def test_ssh_terminal_missing(ui, fake_popen):
     fake_popen.error = FileNotFoundError()
     ui("connected", 4, 2)
     outcome = menu.run(Config(terminal=["kitty"]))
-    assert not outcome.ok and "not found: kitty" in outcome.body
+    assert not outcome.ok and outcome.body == "Program not found: kitty"
+    assert "exited immediately" not in outcome.body  # it never started
+
+
+def test_peer_submenu_label_for_invalid_ssh_user(ui):
+    launcher = ui("connected", 4)
+    menu.run(Config(ssh_user="bad user"))
+    assert launcher.menus[1][2] == "Open SSH (invalid target)"
 
 
 def test_ssh_rejects_leading_dash_name(ui, fake_popen):

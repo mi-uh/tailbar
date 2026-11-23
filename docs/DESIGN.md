@@ -58,8 +58,11 @@ selection is never matched by its displayed text:
   breaks, bidi overrides, zero-width characters) and truncated. A line break in
   a hostname would otherwise shift launcher indices or break the tooltip table.
 - Tooltip text is Pango-escaped after cleaning and padding.
-- SSH: MagicDNS name and SSH user are validated; a leading `-` is rejected so
-  `ssh` cannot read them as options. The exit node is set by IP, never by name.
+- SSH: MagicDNS name and SSH user are validated; a leading `-` is rejected.
+  The target is passed to a fixed `sh -c 'ssh -- "$1" …'` script as an
+  argument, never spliced into it. No user by default, because tailbar cannot
+  know user and key per device (see README, SSH).
+- The exit node is set by IP, never by name.
 
 ## Startup time (`status` < 200 ms)
 

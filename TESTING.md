@@ -49,7 +49,8 @@ Repeat with each launcher you use (`launcher` in `config.toml`):
 - [ ] Exit node: select a device → `tailscale status` shows it; bar shows its name.
 - [ ] Exit node "None" clears it (also check after using `auto:any`).
 - [ ] Copy IPv4 and MagicDNS name: paste works; the menu returns immediately.
-- [ ] SSH opens a terminal with `ssh <user>@<name>`.
+- [ ] SSH opens a terminal; user and key come from `~/.ssh/config`.
+- [ ] SSH to a device that rejects the login: the terminal stays open with the error.
 - [ ] Ping: a direct device and a relayed one both report "pong from …".
 - [ ] Ping an offline device: error notification ("no reply").
 - [ ] "Open admin console" opens the browser.

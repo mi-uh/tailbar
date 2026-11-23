@@ -52,7 +52,7 @@ icons = { connected = "C", exit_node = "E" }
     assert cfg.terminal == ["alacritty", "-e"]
     assert cfg.tailscale == ["/usr/bin/tailscale"]
     assert cfg.notify == ["notify-send", "-a", "tailbar"]
-    assert cfg.effective_ssh_user == "root"
+    assert cfg.ssh_user == "root"
     assert cfg.signal == 9
     assert cfg.show_offline_peers is False
     assert cfg.icons["connected"] == "C"
@@ -104,11 +104,6 @@ def test_broken_toml_gives_defaults_and_warning(write_config):
     assert cfg.launcher == Config().launcher
     assert len(cfg.warnings) == 1
     assert str(path) in cfg.warnings[0]
-
-
-def test_effective_ssh_user_defaults_to_current_user(monkeypatch):
-    monkeypatch.setattr(config.getpass, "getuser", lambda: "alice")
-    assert Config().effective_ssh_user == "alice"
 
 
 def test_example_config_is_valid_and_documents_the_defaults():

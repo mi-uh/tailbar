@@ -91,16 +91,32 @@ Optional: `~/.config/tailbar/config.toml` (respects `$XDG_CONFIG_HOME`).
 |---|---|---|
 | `launcher` | `["fuzzel", "--dmenu"]` | Menu launcher |
 | `clipboard` | `["wl-copy"]` | Clipboard command (text on stdin) |
-| `terminal` | `["foot", "-e"]` | Terminal for SSH |
+| `terminal` | `["foot", "-e"]` | Terminal for [SSH](#ssh) |
 | `tailscale` | `["tailscale"]` | Tailscale CLI; a `--socket` flag is also used for the LocalAPI |
 | `notify` | `["notify-send"]` | Notification command |
-| `ssh_user` | `""` (current user) | SSH user |
+| `ssh_user` | `""` | SSH user, see [SSH](#ssh) |
 | `signal` | `8` | Waybar refresh signal, must match the module's `signal` |
 | `show_offline_peers` | `true` | Offline devices in tooltip and menu |
 | `icons` | `◉ ○ ⇄ ✕` | Bar icons, no Nerd Font needed; a Nerd Font set is in the example. Optional extra keys `needs_login`, `starting` |
 
 Commands are argument lists (no shell); `~` and `$VAR` in them are expanded.
 Invalid entries fall back to their default and show a warning in the tooltip.
+
+## SSH
+
+"Open SSH" runs `ssh <magicdns-name>` in the configured `terminal`, which must
+accept the command as separate arguments (foot, alacritty, kitty). User and key
+come from `~/.ssh/config` unless `ssh_user` is set, for example:
+
+```
+Host *.ts.net
+    User alice
+    IdentityFile ~/.ssh/id_ed25519
+```
+
+Alternatively enable [Tailscale SSH](https://tailscale.com/kb/1193/tailscale-ssh)
+on the target (`tailscale set --ssh`); then no keys are needed. On a connection
+or login error (ssh exit 255) the terminal stays open to show it.
 
 ## Commands
 

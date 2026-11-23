@@ -6,7 +6,6 @@ they fall back to the default and are reported in :attr:`Config.warnings`.
 
 from __future__ import annotations
 
-import getpass
 import os
 import re
 import tomllib
@@ -35,15 +34,6 @@ class Config:
     show_offline_peers: bool = True
     icons: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_ICONS))
     warnings: list[str] = field(default_factory=list)
-
-    @property
-    def effective_ssh_user(self) -> str:
-        if self.ssh_user:
-            return self.ssh_user
-        try:
-            return getpass.getuser()
-        except (KeyError, OSError):  # no passwd entry, no env vars
-            return os.environ.get("USER", "")
 
     def icon(self, key: str) -> str:
         """Icon for ``key``; unknown keys fall back to the disconnected icon."""

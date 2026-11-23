@@ -26,6 +26,10 @@ class CommandTimeout(CommandError):
     """The program did not finish within its timeout (it has been killed)."""
 
 
+class CommandExited(CommandError):
+    """A spawned program started but exited with an error within the grace period."""
+
+
 @dataclass(frozen=True)
 class Result:
     returncode: int
@@ -145,4 +149,4 @@ def spawn(args: Sequence[str], *, grace: float = SPAWN_GRACE) -> None:
         if returncode != 0:
             errfile.seek(0)
             stderr = errfile.read().decode("utf-8", errors="replace")
-            raise _failure(args[0], Result(returncode, "", stderr))
+            raise CommandExited(str(_failure(args[0], Result(returncode, "", stderr))))

@@ -152,18 +152,53 @@ def copy_text(config: Config, text: str, what: str) -> Outcome:
     return Outcome(True, f"{what} copied", text)
 
 
-def open_ssh(config: Config, peer: Peer) -> Outcome:
+# Runs inside the terminal. The target is passed as "$1", never spliced into
+# the script; "--" stops ssh from reading it as an option. The window stays
+# open when ssh exits with 255 (connection or authentication error, also a
+# dropped session) or 127 (ssh not installed), so the message can be read.
+SSH_WRAPPER = (
+    'ssh -- "$1"; status=$?; '
+    'case "$status" in '
+    '255) printf "\\nssh exited with 255 (connection or authentication error).'
+    ' Press Enter to close. "; read -r _ ;; '
+    '127) printf "\\nssh not found. Press Enter to close. "; read -r _ ;; '
+    "esac; "
+    'exit "$status"'
+)
+
+
+def ssh_target(config: Config, peer: Peer) -> str:
+    """Validated ``host`` or ``user@host``; raises ValueError if unsafe.
+
+    Without ``ssh_user``, user and key come from ~/.ssh/config.
+    """
     host = peer.dns_name
     if not valid_magicdns_name(host):
-        return Outcome(False, "SSH refused", f"Invalid MagicDNS name: {host!r}")
-    user = config.effective_ssh_user
+        raise ValueError(f"Invalid MagicDNS name: {host!r}")
+    user = config.ssh_user
+    if not user:
+        return host
     if not _SSH_USER.fullmatch(user):
-        return Outcome(False, "SSH refused", f"Invalid SSH user: {user!r}")
+        raise ValueError(f"Invalid SSH user: {user!r}")
+    return f"{user}@{host}"
+
+
+def open_ssh(config: Config, peer: Peer) -> Outcome:
     try:
-        proc.spawn([*config.terminal, "ssh", f"{user}@{host}"])
+        target = ssh_target(config, peer)
+    except ValueError as exc:
+        return Outcome(False, "SSH refused", str(exc))
+    try:
+        proc.spawn([*config.terminal, "sh", "-c", SSH_WRAPPER, "tailbar-ssh", target])
+    except proc.CommandExited as exc:
+        return Outcome(
+            False,
+            "SSH terminal failed",
+            f"The terminal exited immediately; check 'terminal' in config.toml.\n{exc}",
+        )
     except proc.CommandError as exc:
         return Outcome(False, "SSH terminal failed", str(exc))
-    return Outcome(True, "SSH opened", f"{user}@{host}")
+    return Outcome(True, "SSH opened", target)
 
 
 def ping(config: Config, peer: Peer) -> Outcome:
