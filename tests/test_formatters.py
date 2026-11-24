@@ -86,12 +86,12 @@ def test_every_fixture_renders_valid_waybar_json(fixture):
 @pytest.mark.parametrize(
     ("fixture", "cls", "text"),
     [
-        ("connected", "connected", "◉ 3"),
-        ("exit_node", "exit-node", "⇄ ams-exit 3"),
+        ("connected", "connected", "◉ 4"),
+        ("exit_node", "exit-node", "⇄ ams-exit 4"),
         ("stopped", "disconnected", "○"),
         ("needs_login", "needs-login", "○"),
         ("starting", "starting", "○"),
-        ("peers_offline_relay", "connected", "◉ 3"),
+        ("peers_offline_relay", "connected", "◉ 4"),
     ],
 )
 def test_class_and_text(fixture, cls, text):
@@ -103,7 +103,7 @@ def test_class_and_text(fixture, cls, text):
 def test_custom_icons_and_fallback():
     cfg = Config()
     cfg.icons.update(connected="C", disconnected="D", needs_login="L")
-    assert bar_text(load_state("connected"), cfg) == "C 3"
+    assert bar_text(load_state("connected"), cfg) == "C 4"
     assert bar_text(load_state("needs_login"), cfg) == "L"
     assert bar_text(load_state("starting"), cfg) == "D"  # no "starting" icon -> disconnected
 
@@ -115,7 +115,7 @@ def test_tooltip_connected():
     assert "IPv4: 100.101.102.1" in tooltip
     assert "IPv6: fd7a:115c:a1e0::1" in tooltip
     assert "Exit node: none" in tooltip
-    assert "Devices (3/5 online)" in tooltip
+    assert "Devices (4/6 online)" in tooltip
     table = tooltip.split("<tt>", 1)[1]
     order = [table.index(n) for n in ("ams-exit", "pixel", "server", "nas", "workstation")]
     assert order == sorted(order), "online first, then alphabetical"
@@ -162,7 +162,7 @@ def test_tooltip_stopped():
 def test_hide_offline_peers():
     cfg = Config(show_offline_peers=False)
     tooltip = render("connected", cfg)["tooltip"]
-    assert "Devices (3/5 online)" in tooltip
+    assert "Devices (4/6 online)" in tooltip
     assert "nas" not in tooltip
     assert "workstation" not in tooltip
     assert "server" in tooltip
@@ -170,11 +170,24 @@ def test_hide_offline_peers():
 
 def test_hide_offline_peers_none_online():
     state = load_state("connected")
-    state = type(state)(
-        **{**state.__dict__, "peers": tuple(p for p in state.peers if not p.online)}
+    offline_self = dataclasses.replace(state.self_node, online=False)
+    state = dataclasses.replace(
+        state, self_node=offline_self, peers=tuple(p for p in state.peers if not p.online)
     )
     out = WaybarFormatter().format_state(state, Config(show_offline_peers=False), NOW)
     assert "no devices online" in json.loads(out)["tooltip"]
+
+
+def test_own_device_is_listed_first_without_connection():
+    table = render("connected")["tooltip"].split("<tt>", 1)[1].split("</tt>")[0]
+    first = table.splitlines()[0]
+    assert first.startswith("●  laptop (this device)")
+    assert first.rstrip().endswith("100.101.102.1")
+
+
+def test_own_device_not_counted_when_stopped():
+    state = load_state("stopped")
+    assert state.self_node is not None and state.devices == state.peers
 
 
 def test_special_chars_are_escaped():
@@ -215,7 +228,7 @@ def test_hostile_names_are_cleaned_in_tooltip():
     tooltip = render("special_chars")["tooltip"]
     table = tooltip.split("<tt>", 1)[1].split("</tt>")[0]
     rows = table.split("\n")
-    assert len(rows) == 4  # one row per peer despite "\n" in a hostname
+    assert len(rows) == 5  # one row per device despite "\n" in a hostname
     assert "\x1b" not in tooltip and "‮" not in tooltip and "​" not in tooltip
     assert "evil line2 [31mredabc" in tooltip
     assert_valid_markup(tooltip)
@@ -234,11 +247,11 @@ def test_exit_node_name_is_escaped_in_bar_text():
     hostile = dataclasses.replace(state.exit_node, name="<b>a&b</b>")
     state = dataclasses.replace(state, exit_node=hostile)
     text = json.loads(WaybarFormatter().format_state(state, Config(), NOW))["text"]
-    assert text == "⇄ &lt;b&gt;a&amp;b&lt;/b&gt; 3"
+    assert text == "⇄ &lt;b&gt;a&amp;b&lt;/b&gt; 4"
     assert_valid_markup(text)
 
 
 def test_config_icon_may_contain_markup():
     cfg = Config()
     cfg.icons["connected"] = "<span color='red'>●</span>"
-    assert render("connected", cfg)["text"] == "<span color='red'>●</span> 3"
+    assert render("connected", cfg)["text"] == "<span color='red'>●</span> 4"

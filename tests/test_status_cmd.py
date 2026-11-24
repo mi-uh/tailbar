@@ -124,7 +124,7 @@ def test_config_affects_output(capsys, fake_run, write_config):
     write_config('show_offline_peers = false\nicons = { connected = "ON" }')
     fake_run.status_fixture("connected")
     out = run_status(capsys)
-    assert out["text"] == "ON 3"
+    assert out["text"] == "ON 4"
     assert "nas" not in out["tooltip"]
 
 

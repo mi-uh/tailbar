@@ -91,11 +91,11 @@ def cmd_peers(args: argparse.Namespace) -> int:
         ips = " ".join(ip for ip in (me.ipv4, me.ipv6) if ip)
         print(f"Host:      {clean(me.hostname)}  {ips}".rstrip())
     print(f"Exit node: {clean(state.exit_node.name) if state.exit_node else 'none'}")
-    print(f"Devices:   {len(state.online_peers)}/{len(state.peers)} online")
-    if state.peers:
+    print(f"Devices:   {len(state.online_devices)}/{len(state.devices)} online")
+    if state.devices:
         print()
         header = ("", "NAME", "OS", "IPV4", "CONNECTION")
-        for line in align([header, *peer_rows(state.peers, datetime.now(UTC))]):
+        for line in align([header, *peer_rows(state.devices, datetime.now(UTC))]):
             print(line)
     return 0
 

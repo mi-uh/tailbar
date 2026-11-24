@@ -30,11 +30,12 @@ def test_peers_table(fake_run, capsys):
         "Tailnet:   alice@example.com",
         "Host:      laptop  100.101.102.1 fd7a:115c:a1e0::1",
         "Exit node: ams-exit",
-        "Devices:   3/5 online",
+        "Devices:   4/6 online",
     ]
     table = lines[6:]
     assert table[0].split() == ["NAME", "OS", "IPV4", "CONNECTION"]
-    assert table[1].startswith("●  ams-exit (exit node)")
+    assert table[1].startswith("●  laptop (this device)")
+    assert table[2].startswith("●  ams-exit (exit node)")
     assert table[-1].startswith("○  workstation")
     assert "last seen 45 min ago" in table[-1]
     assert {line.index("100.101.102.") for line in table[1:]} == {table[0].index("IPV4")}
@@ -49,7 +50,7 @@ def test_peers_shows_offline_even_if_hidden_in_bar(fake_run, capsys, write_confi
 def test_peers_hostile_names_stay_one_line(fake_run, capsys):
     _, out = run_peers(fake_run, capsys, "special_chars")
     assert "\x1b" not in out.out and "‮" not in out.out
-    assert len([line for line in out.out.splitlines() if line.startswith(("●", "○"))]) == 4
+    assert len([line for line in out.out.splitlines() if line.startswith(("●", "○"))]) == 5
 
 
 def test_peers_without_peers(fake_run, capsys):

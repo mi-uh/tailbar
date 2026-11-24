@@ -7,7 +7,7 @@ This is the only module that knows the JSON layout of ``tailscale status --json`
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
@@ -52,6 +52,7 @@ class Peer:
     last_seen: datetime | None
     exit_node: bool
     exit_node_option: bool
+    is_self: bool = False
 
     @property
     def direct(self) -> bool:
@@ -86,8 +87,15 @@ class TailnetState:
         return self.backend_state == "Running"
 
     @property
-    def online_peers(self) -> tuple[Peer, ...]:
-        return tuple(p for p in self.peers if p.online)
+    def devices(self) -> tuple[Peer, ...]:
+        """All tailnet devices: this device first (while running), then the peers."""
+        if self.self_node is not None and self.is_running:
+            return (self.self_node, *self.peers)
+        return self.peers
+
+    @property
+    def online_devices(self) -> tuple[Peer, ...]:
+        return tuple(p for p in self.devices if p.online)
 
     @property
     def exit_node_options(self) -> tuple[Peer, ...]:
@@ -196,7 +204,7 @@ def parse_status(data: Any) -> TailnetState:
         raise ParseError("Status JSON has no BackendState")
 
     raw_self = data.get("Self")
-    self_node = parse_peer(raw_self) if isinstance(raw_self, dict) else None
+    self_node = replace(parse_peer(raw_self), is_self=True) if isinstance(raw_self, dict) else None
 
     raw_peers = data.get("Peer")
     if raw_peers is None:

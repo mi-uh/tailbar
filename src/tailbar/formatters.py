@@ -60,6 +60,8 @@ def relative_time(then: datetime, now: datetime) -> str:
 
 def connection_label(peer: Peer, now: datetime) -> str:
     """``direct`` / ``relay fra`` for online peers, last-seen phrase for offline ones."""
+    if peer.is_self:
+        return ""
     if not peer.online:
         if peer.last_seen is None:
             return "last seen: unknown"
@@ -72,7 +74,7 @@ def connection_label(peer: Peer, now: datetime) -> str:
 def bar_text(
     state: TailnetState, config: Config, escape: Callable[[str], str] = lambda s: s
 ) -> str:
-    """Icon (+ exit node short name) + number of online peers for the bar.
+    """Icon (+ exit node short name) + number of online devices for the bar.
 
     ``escape`` is applied to the untrusted exit node name (e.g. Pango escaping);
     the icon comes from the user's config and may contain markup on purpose.
@@ -81,9 +83,9 @@ def bar_text(
     icon = config.icon(STATUS_ICONS[status])
     if status is Status.EXIT_NODE and state.exit_node is not None:
         name = escape(clean(state.exit_node.name, 24))
-        return f"{icon} {name} {len(state.online_peers)}"
+        return f"{icon} {name} {len(state.online_devices)}"
     if status is Status.CONNECTED:
-        return f"{icon} {len(state.online_peers)}"
+        return f"{icon} {len(state.online_devices)}"
     return icon
 
 
@@ -92,7 +94,9 @@ def peer_rows(peers: Sequence[Peer], now: datetime) -> list[tuple[str, ...]]:
     return [
         (
             "●" if p.online else "○",
-            (clean(p.name, NAME_LIMIT) or "?") + (" (exit node)" if p.exit_node else ""),
+            (clean(p.name, NAME_LIMIT) or "?")
+            + (" (this device)" if p.is_self else "")
+            + (" (exit node)" if p.exit_node else ""),
             clean(p.os, 16),
             clean(p.ipv4),
             connection_label(p, now),
@@ -204,13 +208,15 @@ class WaybarFormatter(Formatter):
 
         if state.peers:
             lines.append("")
-            lines.append(f"<b>Devices ({len(state.online_peers)}/{len(state.peers)} online)</b>")
+            lines.append(
+                f"<b>Devices ({len(state.online_devices)}/{len(state.devices)} online)</b>"
+            )
             lines.append(self._peer_table(state, config, now))
         return "\n".join(lines)
 
     @staticmethod
     def _peer_table(state: TailnetState, config: Config, now: datetime) -> str:
-        peers = [p for p in state.peers if p.online or config.show_offline_peers]
+        peers = [p for p in state.devices if p.online or config.show_offline_peers]
         if not peers:
             return "<i>no devices online</i>"
         # Pad on the raw text, escape afterwards, so entities don't skew widths.
