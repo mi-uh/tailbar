@@ -155,8 +155,15 @@ def test_tooltip_needs_login_without_auth_url_links_admin_console():
 def test_tooltip_stopped():
     tooltip = render("stopped")["tooltip"]
     assert "disconnected" in tooltip
-    assert "Click for the menu" in tooltip
-    assert "Tailscale is stopped." in tooltip
+    assert "Click for the menu" not in tooltip
+    assert "Tailscale is stopped." not in tooltip  # health warnings are hidden when stopped
+
+
+def test_tooltip_shows_health_when_connected():
+    state = load_state("connected")
+    state = type(state)(**{**state.__dict__, "health": ("Not connected to home DERP region 10",)})
+    tooltip = json.loads(WaybarFormatter().format_state(state, Config(), NOW))["tooltip"]
+    assert "⚠ Not connected to home DERP region 10" in tooltip
 
 
 def test_hide_offline_peers():
