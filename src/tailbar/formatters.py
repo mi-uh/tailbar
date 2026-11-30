@@ -197,13 +197,12 @@ class WaybarFormatter(Formatter):
         if status is Status.NEEDS_LOGIN:
             lines.append("Please log in: <tt>tailscale login</tt>")
             lines.append(e(clean(state.auth_url) or ADMIN_URL))
-        elif status is Status.DISCONNECTED:
-            lines.append("Click for the menu")
-        else:
+        elif status is not Status.DISCONNECTED:
             exit_name = clean(state.exit_node.name, NAME_LIMIT) if state.exit_node else "none"
             lines.append(f"Exit node: {e(exit_name)}")
 
-        lines.extend(f"⚠ {e(clean(h))}" for h in state.health)
+        if status is not Status.DISCONNECTED:  # Relay warnings are expected while stopped.
+            lines.extend(f"⚠ {e(clean(h))}" for h in state.health)
         lines.extend(self._warnings(config))
 
         if state.peers:
