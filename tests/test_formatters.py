@@ -13,6 +13,7 @@ from tailbar.formatters import (
     connection_label,
     get_formatter,
     pango_escape,
+    peer_rows,
     relative_time,
 )
 from tests.conftest import NOW, load_state
@@ -192,9 +193,19 @@ def test_own_device_is_listed_first_without_connection():
     assert first.rstrip().endswith("100.101.102.1")
 
 
-def test_own_device_not_counted_when_stopped():
+def test_own_device_counted_as_offline_when_stopped():
     state = load_state("stopped")
-    assert state.self_node is not None and state.devices == state.peers
+    assert state.devices == (state.self_node,)
+    assert state.online_devices == ()
+    row = peer_rows(state.devices, NOW)[0]
+    assert row[0] == "○"
+    assert row[1] == "laptop (this device)"
+    assert row[-1] == "disconnected"
+
+
+def test_unregistered_own_device_not_counted():
+    state = load_state("needs_login")
+    assert state.self_node is not None and state.devices == ()
 
 
 def test_special_chars_are_escaped():

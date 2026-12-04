@@ -61,7 +61,7 @@ def relative_time(then: datetime, now: datetime) -> str:
 def connection_label(peer: Peer, now: datetime) -> str:
     """``direct`` / ``relay fra`` for online peers, last-seen phrase for offline ones."""
     if peer.is_self:
-        return ""
+        return "" if peer.online else "disconnected"
     if not peer.online:
         if peer.last_seen is None:
             return "last seen: unknown"

@@ -88,9 +88,10 @@ class TailnetState:
 
     @property
     def devices(self) -> tuple[Peer, ...]:
-        """All tailnet devices: this device first (while running), then the peers."""
-        if self.self_node is not None and self.is_running:
-            return (self.self_node, *self.peers)
+        """All tailnet devices: this device first (once registered), then the peers."""
+        me = self.self_node
+        if me is not None and (me.ipv4 or me.ipv6):
+            return (me, *self.peers)
         return self.peers
 
     @property
