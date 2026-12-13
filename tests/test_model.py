@@ -167,7 +167,7 @@ def test_tolerates_missing_and_wrongly_typed_fields():
     data = {
         "BackendState": "Running",
         "Self": {"HostName": 7, "TailscaleIPs": "nope"},
-        "Peer": {"k": {"Online": "yes", "TailscaleIPs": [1, "100.1.2.3"]}},
+        "Peer": {"k": {"Online": "yes", "TailscaleIPs": [1, "100.101.102.7"]}},
         "CurrentTailnet": "oops",
         "Health": ["ok", 3],
     }
@@ -175,5 +175,5 @@ def test_tolerates_missing_and_wrongly_typed_fields():
     assert state.self_node.hostname == ""
     peer = state.peers[0]
     assert peer.online is False  # only a real true counts
-    assert peer.name == "100.1.2.3"
+    assert peer.name == "100.101.102.7"
     assert state.health == ("ok",)

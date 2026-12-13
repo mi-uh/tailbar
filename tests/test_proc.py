@@ -122,8 +122,8 @@ def test_spawn_empty():
 def test_debug_logs_commands(fake_run, monkeypatch, capsys):
     monkeypatch.setenv("TAILBAR_DEBUG", "1")
     fake_run.ok()
-    proc.run(["tailscale", "set", "--exit-node=100.1.2.3"])
-    assert "tailbar[debug]: run: tailscale set --exit-node=100.1.2.3" in capsys.readouterr().err
+    proc.run(["tailscale", "set", "--exit-node=100.101.102.7"])
+    assert "tailbar[debug]: run: tailscale set --exit-node=100.101.102.7" in capsys.readouterr().err
 
 
 def test_no_debug_by_default(fake_run, monkeypatch, capsys):
