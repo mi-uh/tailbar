@@ -8,9 +8,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -22,9 +27,16 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install pytest==8.4.2
       - run: make test
+      - name: Install, run and uninstall
+        run: |
+          PREFIX="$RUNNER_TEMP/prefix" ./install.sh
+          "$RUNNER_TEMP/prefix/bin/tailbar" --version
+          PREFIX="$RUNNER_TEMP/prefix" ./install.sh uninstall
+          test ! -e "$RUNNER_TEMP/prefix/bin/tailbar"
 
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -32,3 +44,4 @@ jobs:
           python-version: "3.14"
       - run: python -m pip install ruff==0.17.6
       - run: make lint
+      - run: shellcheck install.sh
