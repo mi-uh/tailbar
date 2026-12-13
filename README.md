@@ -162,6 +162,7 @@ for design decisions.
 make test     # pytest, no Tailscale needed (fixtures + mocked subprocess)
 make lint     # ruff
 make bench    # timing of `tailbar status` against a fake tailscale
+python3 scripts/demo.py   # demo config with fixture data, e.g. for screenshots
 ```
 
 Manual tests on a real host: [TESTING.md](TESTING.md).
